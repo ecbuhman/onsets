@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On-Sets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --pc:#1d2430;
+  --paper:#f6f1e7; --paper2:#fffdf8; --ink:#1d2430; --muted:#6a6f78; --line:#ddd2bf;
+  --mat:#1f4b3a; --mat2:#275d48; --matline:#3d7a60;
+  --B:#2563eb; --R:#dc2626; --G:#16a34a; --Y:#eab308;
+  --op:#b42318; --rs:#1d4fd8; --dg:#2b2b30;
+  --ok:#157a3c; --bad:#b42318; --accent:#d9480f; --gold:#f2b705;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:Nunito,system-ui,-apple-system,Segoe UI,sans-serif;font-size:15px;line-height:1.4}
+button{font:inherit;cursor:pointer;color:var(--ink);-webkit-text-fill-color:currentColor}
+button:disabled{cursor:not-allowed}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 18px;border-bottom:2px solid #0e1d42;background:#162a5c;color:#fff;position:sticky;top:0;z-index:15;box-shadow:0 2px 12px #0b163340}
+header h1{color:#fff}
+header h1 b{color:var(--gold)}
+header #sub{color:#aebde3}
+header .chip{background:#ffffff1f;color:#fff}
+header .chip.on{box-shadow:0 0 0 1.5px #ffffff66}
+header .btn{background:transparent;border-color:#fff;color:#fff}
+header .btn:hover:not(:disabled){background:#ffffff1f}
+header .btn.ghost{border-color:transparent;color:#dfe6f7}
+header .htimer{border-color:#ffffff99;color:#fff}
+header .turnpill{box-shadow:0 0 0 1.5px #ffffff59}
+header .goalchip{box-shadow:0 0 0 1.5px #ffffff40}
+header>*{white-space:nowrap;flex-shrink:0}
+header .scores{flex-shrink:1;min-width:0}
+.ngshort{display:none;font-size:18px;line-height:1}
+@media (max-width:900px){.nglong{display:none}.ngshort{display:inline}header .chip .pdot{display:none}header{gap:6px}}
+@media (max-width:900px){
+  header{gap:8px;padding:8px 12px;flex-wrap:nowrap}
+  header h1{font-size:22px}
+  #sub{display:none}
+  header .scores{flex-wrap:nowrap;gap:4px}
+  header .chip{padding:3px 8px;font-size:13px}
+  header .btn.small{padding:3px 8px}
+  .turnpill{font-size:13px;padding:3px 10px}
+}
+@media (max-width:640px){.turnpill small{display:none}}
+.turnpill{display:inline-flex;align-items:center;gap:6px;color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.turnpill small{font-weight:700;opacity:.85}
+.htimer{font-family:Fredoka,sans-serif;font-size:15px;border:2px solid var(--ink);border-radius:8px;padding:1px 8px;white-space:nowrap}
+.htimer.out{background:var(--bad);border-color:var(--bad);color:#fff}
+h1{font-family:Fredoka,sans-serif;font-weight:700;margin:0;font-size:26px;letter-spacing:.3px}
+h1 b{color:var(--accent);font-weight:700}
+h2,h3{font-family:Fredoka,sans-serif;font-weight:600;margin:0 0 8px}
+h2{font-size:20px} h3{font-size:16px}
+.spacer{flex:1}
+.scores{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#efe7d8;font-weight:700;font-size:14px}
+.chip.on{background:var(--ink);color:#fff}
+.chip small{font-weight:600;opacity:.75}
+.btn{border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:10px;padding:7px 14px;font-weight:800;transition:transform .05s}
+.btn:hover:not(:disabled){background:#f3ede1}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn.primary{background:#fff;color:var(--ink)}
+.btn.primary:disabled{background:#e4ddd0;border-color:#cfc6b4;color:#8a8170;opacity:1}
+.btn .say{display:block;font-size:11px;font-weight:700;opacity:.75;line-height:1.1;margin-top:1px;font-style:italic}
+.btn:has(.say){display:inline-flex;flex-direction:column;align-items:center;padding-top:5px;padding-bottom:5px}
+.btn.pulse:not(:disabled){background:var(--gold);border-color:#c99700;color:#3a2c00;box-shadow:inset 0 -3px 0 #0000001f}
+.btn.pulse:hover:not(:disabled){background:#ffc61a}
+.btn.pulse:active:not(:disabled){background:#e0a800}
+.btn.warn{border-color:var(--accent);color:var(--accent)}
+.btn.warn:hover:not(:disabled){background:#fff1e8}
+.btn.small{padding:4px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.38}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1180px;margin:0 auto;padding:14px 16px 40px}
+.status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:14px;padding:10px 16px;margin-bottom:14px}
+.status .who{font-family:Fredoka,sans-serif;font-size:19px;font-weight:600}
+.status .what{opacity:.85}
+.timer{margin-left:auto;font-family:Fredoka,sans-serif;font-size:18px;background:#ffffff1f;padding:2px 10px;border-radius:8px}
+.timer.out{background:var(--bad)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--paper2);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.tiny{font-size:12.5px}
+
+/* universe cards */
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
+.top .panel{margin-bottom:0}
+@media (max-width:640px){.top{grid-template-columns:1fr}}
+.cards{display:flex;flex-wrap:wrap;gap:8px}
+.card{width:50px;height:68px;border-radius:7px;background:#fff;border:1.5px solid #cfc4b0;box-shadow:0 2px 0 #d7ccb8;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;padding:9px 7px;gap:5px;place-items:center;position:relative}
+.card i{width:15px;height:15px;border-radius:50%;display:block}
+.card i.e{background:transparent}
+.card i.cB{background:var(--B)} .card i.cR{background:var(--R)} .card i.cG{background:var(--G)} .card i.cY{background:var(--Y)}
+.card.pickable{cursor:pointer}
+.card.picked{outline:3px solid var(--accent);outline-offset:1px}
+.card.out{opacity:.25}
+.card.out::after{content:"";position:absolute;left:4px;right:4px;top:50%;border-top:2px solid var(--bad);transform:rotate(-35deg)}
+.card.in{outline:3px solid var(--gold);outline-offset:1px;box-shadow:0 0 0 6px #f2b70533}
+.card.sm{width:38px;height:52px;padding:7px 5px;gap:3px}
+.card.sm i{width:11px;height:11px}
+
+/* cubes */
+.cube{width:44px;height:44px;border-radius:9px;display:inline-grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:600;font-size:23px;position:relative;user-select:none;border:none;padding:0;flex:none;
+  box-shadow:inset 0 -4px 0 #0000002a,0 2px 3px #0003}
+.cube.k-color{background:#fbfaf6;color:#fff}
+.cube .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff}
+.dot.cB{background:var(--B)} .dot.cR{background:var(--R)} .dot.cG{background:var(--G)} .dot.cY{background:var(--Y);color:#4a3a00}
+.cube.k-op{background:var(--op);color:#fff}
+.cube.k-res{background:var(--rs);color:#fff}
+.cube.k-digit{background:var(--dg);color:#fff;font-size:24px}
+.cube.neg .sym{transform:rotate(180deg);display:inline-block}
+.cube.click{cursor:pointer}
+.cube.click:hover{transform:translateY(-2px)}
+.cube.picked{outline:3px solid var(--gold);outline-offset:2px}
+.cube.dim{opacity:.3;cursor:not-allowed}
+.cube.sm{width:32px;height:32px;font-size:17px;border-radius:7px}
+.cube.sm .dot{width:21px;height:21px;font-size:11px}
+.cube.req-ring{outline:2px dashed var(--accent);outline-offset:2px}
+@keyframes roll{0%{transform:rotate(-200deg) scale(.4);opacity:0}70%{transform:rotate(15deg) scale(1.08)}100%{transform:none;opacity:1}}
+.rolling .cube{animation:roll .55s ease-out both}
+
+/* mat */
+.mat{background:var(--mat);border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;box-shadow:inset 0 0 0 3px #173a2d}
+@media (max-width:640px){.mat{grid-template-columns:1fr}}
+.zone{background:var(--mat2);border:2px dashed var(--matline);border-radius:12px;min-height:118px;padding:8px;color:#e8f3ec;position:relative}
+.zone h3{color:#fff;font-size:15px;margin:0 0 2px;display:flex;justify-content:space-between;align-items:center}
+.zone .hint{font-size:12px;opacity:.75;margin-bottom:6px}
+.zone .cubes{display:flex;flex-wrap:wrap;gap:6px}
+.zone.target{cursor:pointer;border-color:var(--gold);border-style:solid;background:#2f6f55}
+.zone.target:hover{background:#38805f}
+.zone.blocked{opacity:.55}
+.zone.z-forb{background:#4a2d2d;border-color:#7a4949}
+.zone.z-forb.target{background:#5b3434}
+.zone.z-req{background:#2d4a63;border-color:#4b7194}
+.zone.z-req.target{background:#365a78}
+.tray{background:#e9dfcc;border-radius:14px;padding:10px 12px;margin-bottom:14px;min-height:70px}
+.tray h3{font-size:15px;margin-bottom:6px}
+.tray .cubes{display:flex;flex-wrap:wrap;gap:7px}
+
+/* goal */
+.goalbox{background:#162a5c;border-radius:14px;padding:10px 12px;color:#fff;min-width:190px;box-shadow:inset 0 0 0 2px #2a4590}
+.goalbox .goalshape{background:#1e3a7a;border-radius:10px;box-shadow:0 0 0 6px #1e3a7a;margin:6px}
+.goalcol{position:sticky;top:74px;z-index:5;margin-bottom:14px}
+.goalbox.building{outline:4px solid var(--gold);outline-offset:2px}
+.gbuild{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.gexpr{font-family:Fredoka,sans-serif;font-size:17px;color:#dfe6f7}
+.gstep{font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 6px}
+.shapemath{font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+.shapebtn.sel .shapemath{color:var(--accent)}
+.cube.usedd{opacity:.3}
+.goalchip{display:inline-flex;align-items:center;gap:5px;background:var(--gold);color:#3a2c00;border-radius:999px;padding:4px 11px;font-size:13.5px;font-weight:700;white-space:nowrap}
+.goalchip b{font-family:Fredoka,sans-serif;font-size:16px;font-weight:600}
+.narrowonly{display:none}
+@media (max-width:900px){.narrowonly{display:block}.wideonly{display:none}.goalcol{display:none}}
+@media (min-width:901px){#goalchip{display:none}}
+.goalbox h3{color:#aebde3}
+.goalshape{position:relative}
+.goalval{font-family:Fredoka,sans-serif;font-size:34px;line-height:1;margin-top:6px;color:var(--gold)}
+.slot{position:absolute;width:44px;height:44px;border:2px dashed #aebde3aa;border-radius:9px}
+.slot .cube{position:absolute;inset:-2px}
+.shapes{display:flex;gap:8px;flex-wrap:wrap}
+.shapebtn{border:2px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:74px}
+.shapebtn.sel{border-color:var(--accent);background:#fff4ec}
+.mini{position:relative}
+.mini span{position:absolute;width:14px;height:14px;border-radius:3px;background:var(--dg)}
+
+/* action panel */
+.action{border-color:var(--pc)}
+.status{background:var(--pc)!important;transition:background .3s}
+.chip .pdot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip.on{color:#fff}
+/* step tracker */
+.steps{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.step{flex:1;min-width:84px;display:flex;align-items:center;gap:6px;justify-content:center;padding:6px 8px;border-radius:999px;background:#ebe3d3;color:#8a8170;font-weight:800;font-size:13px;white-space:nowrap}
+.step .sn{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#fff;font-size:11.5px}
+.step.done{background:#dcefe3;color:var(--ok)}
+.step.done .sn{background:var(--ok);color:#fff}
+.step.now{background:var(--pc);color:#fff;box-shadow:0 2px 8px #0002}
+.step.now .sn{background:#fff;color:var(--pc)}
+/* pulse: where to act */
+@keyframes pulse{0%{box-shadow:0 0 0 0 #f2b705b3}70%{box-shadow:0 0 0 10px #f2b70500}100%{box-shadow:0 0 0 0 #f2b70500}}
+@keyframes pulsebtn{0%{box-shadow:inset 0 -3px 0 #0000001f,0 0 0 0 #f2b705b3}70%{box-shadow:inset 0 -3px 0 #0000001f,0 0 0 10px #f2b70500}100%{box-shadow:inset 0 -3px 0 #0000001f,0 0 0 0 #f2b70500}}
+.btn.pulse:not(:disabled){animation:pulsebtn 1.6s ease-out infinite}
+.pulse{animation:pulse 1.6s ease-out infinite}
+.tray.pulse{outline:3px solid var(--gold);outline-offset:0}
+.zone.target.pulse{border-color:var(--gold)}
+.swatch{width:16px;height:16px;border-radius:50%;flex:none}
+.turnblock{margin-bottom:14px}
+.turnblock .status{margin-bottom:0;border-radius:14px 14px 0 0}
+.turnblock.alone .status{border-radius:14px}
+.turnblock .action{border-top:none;border-radius:0 0 14px 14px;margin-bottom:0}
+.chal{display:grid;grid-template-columns:auto auto auto;gap:6px 8px;align-items:center;justify-content:start;margin-top:6px}
+.note{background:#fff6dc;border:1.5px solid #f0d58a;border-radius:10px;padding:8px 10px;font-size:13.5px}
+.err{color:var(--bad);font-weight:700}
+.good{color:var(--ok);font-weight:800}
+.bad{color:var(--bad);font-weight:800}
+
+@keyframes dealin{0%{transform:translateY(-14px) rotate(-8deg);opacity:0}100%{transform:none;opacity:1}}
+.card.newcard{animation:dealin .3s ease-out}
+/* title screen */
+.title-screen{min-height:calc(100vh - 120px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px 0}
+.tfan{position:relative;width:260px;height:150px}
+.tcard{position:absolute;left:50%;bottom:0;margin-left:-37px;transform-origin:50% 140%;animation:fanout .7s cubic-bezier(.2,1.3,.4,1) var(--d) both}
+.tcard .card{width:74px;height:100px;padding:14px 11px;gap:8px;box-shadow:0 4px 10px #0002}
+.tcard .card i{width:20px;height:20px}
+@keyframes fanout{0%{transform:translateY(40px) rotate(0);opacity:0}100%{transform:rotate(var(--rot));opacity:1}}
+.tword{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tcube{width:64px;height:64px;border-radius:13px;display:grid;place-items:center;font-family:Fredoka,sans-serif;font-weight:700;font-size:38px;color:#fff;box-shadow:inset 0 -6px 0 #0000002a,0 4px 8px #0003;animation:dropin .6s cubic-bezier(.3,1.6,.5,1) var(--d) both}
+.tcube.tcB{background:var(--B)}.tcube.tcR{background:var(--R)}.tcube.tcG{background:var(--G)}.tcube.tcY{background:var(--Y);color:#4a3a00}
+.tcube.tdg{background:var(--dg)}.tcube.top{background:var(--op)}.tcube.trs{background:var(--rs)}
+@keyframes dropin{0%{transform:translateY(-120px) rotate(-90deg);opacity:0}100%{transform:none;opacity:1}}
+.ttag{font-family:Fredoka,sans-serif;font-size:22px;color:var(--muted);margin:0;animation:fadein .5s 1.4s both}
+.tbtns{display:flex;flex-direction:column;align-items:center;gap:6px;animation:fadein .5s 1.6s both}
+.btn.tplay{font-size:22px;padding:12px 34px;border-radius:14px}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:520px){.tcube{width:44px;height:44px;font-size:26px;border-radius:10px}}
+/* roll-off */
+.rolloff{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}
+.ro{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:800}
+.rocube{width:72px;height:72px;font-size:38px;border-radius:14px;box-shadow:inset 0 -6px 0 #0000002a,0 0 0 4px var(--pc),0 6px 12px #0003}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(90deg) translateY(-18px)}50%{transform:rotate(180deg) translateY(0)}75%{transform:rotate(270deg) translateY(-10px)}100%{transform:rotate(360deg)}}
+.rocube.tumble{animation:tumble .45s linear infinite}
+@keyframes land{0%{transform:translateY(-22px) rotate(-25deg)}55%{transform:translateY(3px) rotate(6deg)}80%{transform:translateY(-3px)}100%{transform:none}}
+.rocube.landed{animation:land .5s ease-out}
+@keyframes winbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.rocube.winner{animation:land .5s ease-out,winbounce 1s ease-in-out .5s infinite;box-shadow:inset 0 -6px 0 #0000002a,0 0 0 4px var(--pc),0 0 22px 6px color-mix(in srgb,var(--pc) 55%,transparent)}
+.rocube.out{opacity:.35}
+.robanner{color:#fff;font-family:Fredoka,sans-serif;font-size:20px;font-weight:600;border-radius:12px;padding:8px 14px;text-align:center;animation:fadein .4s both}
+.robanner.tie{background:var(--accent)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:9px;height:13px;border-radius:2px;animation:fall 2.4s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
+@media (prefers-reduced-motion: reduce){.tcard,.tcube,.ttag,.tbtns,.rocube,.robanner{animation:none!important}}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+.thinking{font-family:Fredoka,sans-serif;font-size:19px;margin:4px 0}
+.thinking .dots i{font-style:normal;animation:blink 1.2s infinite}
+.thinking .dots i:nth-child(2){animation-delay:.2s}.thinking .dots i:nth-child(3){animation-delay:.4s}
+/* color picker */
+.namerow{position:relative}
+.colorchip{width:38px;height:38px;border-radius:50%;border:none;color:#fff;font-weight:800;font-size:16px;flex:none;box-shadow:0 0 0 2px #fff,0 0 0 4px #00000022;cursor:pointer}
+.colorchip.open{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gold)}
+.cpop{display:flex;gap:8px;flex-wrap:wrap;background:#fff;border-radius:14px;box-shadow:0 8px 22px #1d243033;padding:10px 12px;margin:8px 0 4px 18px;width:max-content;max-width:100%;animation:fadein .15s both}
+.cswatch{width:44px;height:44px;border-radius:50%;border:none;position:relative;cursor:pointer}
+.cswatch span{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10.5px;font-weight:700;color:var(--muted);margin-top:3px;white-space:nowrap}
+.cswatch{margin-bottom:16px}
+.cswatch.cur{box-shadow:0 0 0 3px #fff,0 0 0 5px currentColor;color:var(--ink)}
+.cswatch:disabled{opacity:.25;cursor:not-allowed}
+.cswatch:disabled::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800}
+/* cube lab */
+.btn.tlab{display:inline-flex;flex-direction:column;align-items:center;font-size:17px;padding:8px 22px;border-radius:12px}
+.btn.tlab small{font-size:11.5px;font-weight:700;color:var(--muted)}
+.labhome{max-width:860px;margin:18px auto;text-align:center}
+.labtitle{font-family:Fredoka,sans-serif;font-size:34px;font-weight:600}
+.labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;text-align:left}
+.labcard{background:var(--paper2);border:2px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px;min-height:200px}
+.labicon{font-size:34px}
+.stars{color:#d8cfbd;font-size:22px;letter-spacing:2px}
+.stars .on{color:var(--gold);text-shadow:0 1px 0 #b58900}
+.stars.big{font-size:46px;display:block;margin:8px 0}
+.labwrap{max-width:900px;margin:10px auto}
+.labtop{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-family:Fredoka,sans-serif;font-size:19px}
+.labdots{display:flex;gap:6px;flex:1;justify-content:center}
+.labdots span{width:14px;height:14px;border-radius:50%;background:#e4ddd0}
+.labdots span.cur{background:#fff;box-shadow:0 0 0 2.5px var(--gold)}
+.labdots span.ok{background:var(--ok)}.labdots span.no{background:var(--bad)}
+.labq{font-family:Fredoka,sans-serif;font-size:19px;margin:0 0 8px}
+.labexpr{display:flex;gap:6px;align-items:center;margin:4px 0 14px;flex-wrap:wrap}
+.labexpr .cube{width:52px;height:52px;font-size:27px}
+.labexpr .cube .dot{width:34px;height:34px;font-size:15px}
+.labexpr .paren{font-size:36px}
+.labcards .card{width:58px;height:78px}
+.labcards .card i{width:17px;height:17px}
+.card.wrong{outline:3px solid var(--bad);outline-offset:1px}
+.card.wrong::after{content:"✕";position:absolute;top:-10px;right:-8px;background:var(--bad);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:grid;place-items:center;font-weight:800}
+.card.missed{outline:3px dashed var(--gold);outline-offset:1px}
+.labopts{margin-top:14px;gap:10px}
+.btn.labnum{width:64px;height:56px;font-family:Fredoka,sans-serif;font-size:26px;border-radius:12px}
+.btn.labnum.right{background:var(--ok);border-color:var(--ok);color:#fff;opacity:1}
+.btn.labnum.wrongnum{background:var(--bad);border-color:var(--bad);color:#fff;opacity:1}
+.labfb{margin-top:12px;font-size:15px}
+.labfb.good{background:#eaf7ee;border-color:#9fd6b1}.labfb.bad{background:#fdf0ee;border-color:#efb3ad}
+.labgoal{background:#162a5c;color:var(--gold);font-family:Fredoka,sans-serif;font-size:30px;border-radius:12px;padding:2px 16px}
+.labsplit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;margin-top:12px;align-items:start}
+@media (max-width:700px){.labsplit{grid-template-columns:1fr}}
+.labchart{background:#f3ede1;border-radius:12px;padding:8px 10px}
+/* online */
+.netbadge{display:inline-flex;align-items:center;gap:6px;background:#ffffff1f;color:#fff;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.netbadge .ndot{width:9px;height:9px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 2px #4ade8044}
+.netbadge.off .ndot{background:#f87171;box-shadow:0 0 0 2px #f8717144}
+.roomcode{font-family:Fredoka,sans-serif;font-size:34px;letter-spacing:2px;background:#162a5c;color:var(--gold);border-radius:12px;padding:6px 18px;display:inline-block}
+.onlinehome{max-width:760px;margin:18px auto;text-align:center}
+.netbanner{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--bad);color:#fff;border-radius:12px;padding:10px 16px;font-weight:800;z-index:40;box-shadow:0 6px 18px #0004}
+body.guest #newgameBtn{display:none}
+input.codein{font-family:Fredoka,sans-serif;font-size:26px;letter-spacing:2px;text-transform:uppercase;text-align:center}
+/* card chart */
+.chart{display:grid;grid-template-columns:auto repeat(4,44px);gap:3px;align-items:stretch;justify-content:start}
+.chart.compact{grid-template-columns:auto repeat(4,38px);margin-top:4px}
+.chcell{display:grid;place-items:center;border-radius:6px;min-height:44px}
+.chart.compact .chcell{min-height:38px}
+.chhead{min-height:0!important;padding:2px 4px;gap:2px;display:flex;justify-content:center;align-items:center}
+.chcorner{min-height:0!important}
+.chdot{width:15px;height:15px;border-radius:50%;display:inline-grid;place-items:center;font-size:9px;font-weight:800;color:#fff}
+.chdot.cB{background:var(--B)}.chdot.cR{background:var(--R)}.chdot.cG{background:var(--G)}.chdot.cY{background:var(--Y);color:#4a3a00}
+.chnone{font-size:10px;color:var(--muted);font-weight:700}
+.chcard{background:#fff;border:1.5px solid #cfc4b0;position:relative}
+.chdots{display:grid;grid-template-columns:8px 8px;gap:3px}
+.chdots i{width:8px;height:8px;border-radius:50%;display:block}
+.chdots i.cB{background:var(--B)}.chdots i.cR{background:var(--R)}.chdots i.cG{background:var(--G)}.chdots i.cY{background:var(--Y)}
+.chcard.nd{background:repeating-linear-gradient(135deg,#ece5d6 0 4px,#e2d9c6 4px 8px);border-color:transparent;opacity:.55}
+.chcard.nd .chdots{opacity:.35}
+.chcard.nm{background:#fff3c4;border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.chcard.rm{opacity:.35}
+.chcard.rm::after{content:"";position:absolute;left:5px;right:5px;top:50%;border-top:2px solid var(--bad);transform:rotate(-35deg)}
+.chx{position:absolute;bottom:1px;right:3px;font-size:9.5px;color:#3b2a6b}
+.keybtn.sm{width:32px;height:32px;font-size:17px}
+/* variations */
+.varstrip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:13.5px}
+.varchip{background:#efe6ff;border:1.5px solid #cbb8f5;color:#3b2a6b;border-radius:999px;padding:3px 10px;font-weight:700}
+.varchip i{font-style:normal;background:#fff;border-radius:6px;padding:0 5px;margin-left:2px}
+.vargrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.varbtn{text-align:left;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.varbtn span{font-size:12.5px;color:var(--muted);line-height:1.3}
+.varbtn.sel{border-color:var(--pc);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 25%,transparent)}
+.varbtn:disabled{opacity:.4}
+.wildstar{position:absolute;top:-7px;right:-7px;font-size:13px;color:#f2b705;text-shadow:0 0 2px #000,0 0 1px #000;line-height:1}
+.cube.altmean{outline:2px dashed #7c3aed;outline-offset:1px}
+.card.badged::before{content:attr(data-badge);position:absolute;top:-9px;right:-8px;background:#3b2a6b;color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:7px;white-space:nowrap;z-index:1}
+.card.mustcard{outline:3px solid var(--ok);outline-offset:1px}
+.card.mustcard::before{background:var(--ok)}
+.card.nevercard{outline:3px solid var(--bad);outline-offset:1px}
+.card.nevercard::before{background:var(--bad)}
+/* preset cubes */
+.cube.k-blank{background:#d8ceba;color:#fff;font-size:18px;box-shadow:inset 0 -4px 0 #0000001a}
+.presetcube{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:800;color:var(--rs)}
+@keyframes flipy{0%{transform:rotateY(0)}50%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
+.cube.flipanim{animation:flipy .35s ease-in-out,glow 1.4s ease-in-out infinite}
+/* editor */
+.edref{display:flex;gap:12px;align-items:flex-end;background:#f3ede1;border-radius:12px;padding:8px 10px;margin:6px 0 10px}
+.edref>div:first-child{flex:1;min-width:0}
+.edref .cards{gap:5px;margin-top:3px}
+.edgoal{background:var(--mat);color:#fff;border-radius:10px;padding:4px 12px;text-align:center;display:flex;flex-direction:column;line-height:1.1}
+.edgoal b{font-family:Fredoka,sans-serif;font-size:28px}
+.line{border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fff;cursor:pointer;min-height:58px}
+.line.active{border-color:var(--accent);box-shadow:0 0 0 3px #d9480f22}
+.line .lab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between}
+.line.active .lab{color:var(--accent)}
+.toks{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:34px}
+.paren{font-family:Fredoka,sans-serif;font-size:26px;font-weight:500;padding:0 1px;color:var(--ink)}
+.pal h4{margin:8px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.pal .cubes{display:flex;gap:6px;flex-wrap:wrap}
+.keybtn{width:40px;height:40px;border-radius:9px;border:2px solid var(--ink);background:#fff;font-family:Fredoka,sans-serif;font-size:22px}
+
+/* results */
+.res{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.res.ok{border-color:#9fd6b1;background:#f3fbf5}
+.res.no{border-color:#efb3ad;background:#fdf4f3}
+.soltext{font-family:Fredoka,sans-serif;font-size:19px;letter-spacing:.5px}
+table.pts{border-collapse:collapse;width:100%}
+table.pts td,table.pts th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+.log{max-height:300px;overflow:auto;font-size:13.5px;padding-left:28px;margin:0}
+.log li{margin-bottom:3px}
+
+/* hints */
+.hints{border-color:#e7c84a;background:#fffbea;margin-top:14px}
+.hints summary,.hinthead{font-family:Fredoka,sans-serif;font-size:18px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;width:100%;text-align:left;color:var(--ink)}
+.hintstep{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1.5px dashed #ecdca0}
+.hintstep .num{flex:none;width:28px;height:28px;border-radius:50%;background:#f2b705;color:#3a2c00;font-weight:800;display:grid;place-items:center}
+.hintstep.locked .num{background:#e8e2cf;color:#9a917f}
+.hintq{background:#fff;border:1.5px solid #ecdca0;border-radius:10px;padding:8px 10px;margin:6px 0}
+@keyframes glow{0%,100%{box-shadow:inset 0 -4px 0 #0000002a,0 0 0 3px #f2b705,0 0 14px 4px #f2b70599}50%{box-shadow:inset 0 -4px 0 #0000002a,0 0 0 3px #f2b705,0 0 4px 1px #f2b70544}}
+.cube.hintglow{animation:glow 1.4s ease-in-out infinite}
+
+/* press-and-hold tip */
+#tip{position:fixed;z-index:50;max-width:240px;background:var(--ink);color:#fff;font-size:14px;font-weight:700;line-height:1.3;padding:8px 11px;border-radius:10px;box-shadow:0 6px 18px #0004;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s}
+#tip.show{opacity:1;transform:none}
+#tip::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--ink)}
+#tip.below::after{bottom:auto;top:-6px;border-top:0;border-bottom:6px solid var(--ink)}
+.cube{-webkit-touch-callout:none;-webkit-user-select:none;touch-action:manipulation}
+
+/* overlay / modal */
+.overlay{position:fixed;inset:0;background:#1d2430cc;display:grid;place-items:center;z-index:20;padding:16px}
+.modal{background:var(--paper2);border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px}
+.modal h2{font-size:22px}
+.modal h3{margin-top:14px}
+.modal ul{padding-left:20px;margin:6px 0}
+.handoff{background:var(--paper2);border-radius:18px;padding:30px;text-align:center;max-width:440px}
+.handoff .big{font-family:Fredoka,sans-serif;font-size:30px;margin:8px 0 16px}
+
+/* setup */
+.setup{max-width:640px;margin:20px auto}
+.setup .panel{padding:18px 20px}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:800;margin-bottom:6px}
+input[type=text]{font:inherit;font-weight:700;padding:8px 11px;border:2px solid #b9ab92;border-radius:9px;background:#fff;color:var(--ink);-webkit-text-fill-color:var(--ink);caret-color:var(--accent);width:100%;opacity:1}
+input[type=text]::placeholder{color:#9a917f;-webkit-text-fill-color:#9a917f}
+input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #d9480f26}
+.names{display:grid;gap:8px}
+.rollrow{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.rollrow .who{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>On<b>-</b>Sets</h1>
+  <span class="muted tiny" id="sub">A logic-based cube game</span>
+  <span id="turnpill"></span>
+  <span id="goalchip"></span>
+  <span id="netbadge"></span>
+  <div class="spacer"></div>
+  <div class="scores" id="scores"></div>
+  <span class="htimer timerv" id="htimer" style="display:none"></span>
+  <button class="btn small" data-a="rules">Rules</button>
+  <button class="btn small ghost" data-a="newgame" id="newgameBtn" style="display:none" title="New Game"><span class="nglong">New Game</span><span class="ngshort">↺</span></button>
+</header>
+<main id="app"></main>
+<div id="modal"></div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+/* ============================================================
+   Constants
+   ============================================================ */
+const COLORS=['B','R','G','Y'];
+const CBIT={B:1,R:2,G:4,Y:8};
+const CNAME={B:'Blue',R:'Red',G:'Green',Y:'Yellow'};
+const OPS=['∪','∩','−','′'];
+const RESF=['V','Λ','⊂','='];
+const DIGITS=[1,1,2,3,4,5];
+const FULL=0xFFFF;
+const COLMASK={};
+for(const c of COLORS){let m=0;for(let t=0;t<16;t++) if(t&CBIT[c]) m|=1<<t; COLMASK[c]=m;}
+const POP=new Uint8Array(65536);
+for(let i=1;i<65536;i++) POP[i]=POP[i>>1]+(i&1);
+const DIV={
+  elem:{name:'Elementary',min:6,max:12,restr:false},
+  mid:{name:'Middle',min:6,max:12,restr:true},
+  jr:{name:'Junior',min:7,max:14,restr:true},
+  sr:{name:'Senior',min:7,max:14,restr:true}
+};
+const LOCNAME={req:'Required',perm:'Permitted',forb:'Forbidden',res:'Resources',goal:'Goal'};
+const SHAPES={
+  single:{n:1,cells:[[0,0]],calc:v=>v[0],text:'A'},
+  h2:{n:2,cells:[[0,0],[0,1]],calc:v=>v[0]+v[1],text:'A + B'},
+  h3:{n:3,cells:[[0,0],[0,1],[0,2]],calc:v=>v[0]+v[1]+v[2],text:'A + B + C'},
+  v2:{n:2,cells:[[0,0],[1,0]],calc:v=>v[0]*v[1],text:'A × B'},
+  v3:{n:3,cells:[[0,0],[1,0],[2,0]],calc:v=>v[0]*v[1]*v[2],text:'A × B × C'},
+  pyr:{n:3,cells:[[0,.5],[1,0],[1,1]],calc:v=>v[0]*(v[1]+v[2]),text:'A × (B + C)'},
+  L:{n:3,cells:[[0,0],[1,0],[1,1]],calc:v=>v[0]*v[1]+v[2],text:'(A × B) + C'}
+};
+const PALETTE=[['Pine','#166534'],['Terracotta','#c2410c'],['Plum','#86198f'],['Ocean','#0e7490'],['Rosewood','#9f1239'],['Charcoal','#3f3f46']];
+const colorName=h=>(PALETTE.find(x=>x[1]===h)||['',''])[0];
+function pc(i){return G&&G.players&&G.players[i]?G.players[i].color:UI.setup.colors[i];}
+const SHAPE_ORDER=['single','h2','h3','v2','v3','pyr','L'];
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let G=null,S=null;
+const UI={setup:{colors:['#0e7490','#c2410c','#86198f'],picker:null,vsAI:false,aiLevel:'medium',n:2,names:['Player 1','Player 2','Player 3'],div:'elem',timers:true,learning:true,variations:true,rolls:null,tied:null,first:null},rules:false};
+const P=i=>esc(G.players[i].name);
+const nxt=i=>(i+1)%G.players.length;
+const prv=i=>(i-1+G.players.length)%G.players.length;
+const cubeById=id=>S.cubes.find(c=>c.id===id);
+const inLoc=loc=>S.cubes.filter(c=>c.loc===loc);
+function tokType(f){
+  if(f==='∪'||f==='∩'||f==='−') return 'op';
+  if(f==='′') return 'comp';
+  if(f==='⊂'||f==='=') return 'rel';
+  return 'atom';
+}
+function atomMask(f){return f==='V'?FULL:f==='Λ'?0:COLMASK[f];}
+
+/* ============================================================
+   Expression parsing & judging
+   Expressions are evaluated as 16-bit masks over the 16 card types
+   (bit t is set when card type t is in the set). Ambiguous groupings
+   (e.g. R ∪ B ∩ G) are evaluated every possible way.
+   ============================================================ */
+function toParse(line){return line.map(t=>t.p?{t:t.p}:{t:tokType(t.f),v:t.f,id:t.id});}
+
+function combine(items,ops,sd){
+  const k=items.length;
+  const dp=[...Array(k)].map(()=>Array(k));
+  for(let i=0;i<k;i++) dp[i][i]=items[i];
+  for(let len=2;len<=k;len++) for(let i=0;i+len-1<k;i++){
+    const j=i+len-1,out=new Set();
+    for(let m=i;m<j;m++){
+      const op=ops[m];
+      for(const a of dp[i][m]) for(const b of dp[m+1][j])
+        out.add(op==='∪'?(a|b):op==='∩'?(a&b):sd?((a^b)&FULL):(a&~b&FULL));
+    }
+    dp[i][j]=out;
+  }
+  return dp[0][k-1];
+}
+function parseSide(toks,sd){
+  let i=0;
+  const fail=m=>{throw new Error(m);};
+  function seq(){
+    const items=[term()],ops=[];
+    while(i<toks.length&&toks[i].t==='op'){ops.push(toks[i].v);i++;items.push(term());}
+    return combine(items,ops,sd);
+  }
+  function term(){
+    let s=prim();
+    while(i<toks.length&&toks[i].t==='comp'){i++;s=new Set([...s].map(m=>(~m)&FULL));}
+    return s;
+  }
+  function prim(){
+    const t=toks[i];
+    if(!t) fail('Something is missing at the end — an operation needs a set after it.');
+    if(t.t==='('){i++;const s=seq();if(!toks[i]||toks[i].t!==')') fail('A “(” is never closed.');i++;return s;}
+    if(t.t==='atom'){i++;return new Set([atomMask(t.v)]);}
+    if(t.t===')') fail('There is a “)” where a set should be.');
+    if(t.t==='op') fail('An operation (∪ ∩ −) needs a set on both sides.');
+    if(t.t==='comp') fail('The complement ′ must come right after a set.');
+    if(t.t==='rel') fail('⊂ and = can only be used in a Restriction.');
+    fail('Unexpected symbol.');
+  }
+  if(!toks.length) fail('Empty expression.');
+  const r=seq();
+  if(i<toks.length){
+    const t=toks[i];
+    if(t.t===')') fail('There is an extra “)”.');
+    if(t.t==='atom'||t.t==='(') fail('Two sets are side by side — put ∪, ∩ or − between them.');
+    fail('Unexpected symbol.');
+  }
+  return r;
+}
+/* returns Set of possible pass-masks for one restriction line */
+function restrictionMasks(toks,sd){
+  const sides=[[]],rels=[];let depth=0;
+  for(const t of toks){
+    if(t.t==='(') depth++;
+    if(t.t===')') depth--;
+    if(t.t==='rel'){
+      if(depth>0) throw new Error('⊂ and = may not be inside parentheses.');
+      rels.push(t.v);sides.push([]);
+    } else sides[sides.length-1].push(t);
+  }
+  if(!rels.length) throw new Error('A Restriction needs a ⊂ or = sign.');
+  if(sides.some(s=>!s.length)) throw new Error('A ⊂ or = sign needs a set on both sides.');
+  const sm=sides.map(x=>parseSide(x,sd));
+  let acc=new Set([FULL]);
+  for(let r=0;r<rels.length;r++){
+    const out=new Set();
+    for(const p of acc) for(const a of sm[r]) for(const b of sm[r+1]){
+      const pass=rels[r]==='⊂'?((~a|b)&FULL):((~(a^b))&FULL);
+      out.add(p&pass);
+    }
+    acc=out;
+  }
+  return acc;
+}
+function lineText(line){
+  let s='';
+  line.forEach((t,i)=>{
+    const v=t.p||t.f;
+    if(i===0){s+=v;return;}
+    const prev=line[i-1].p||line[i-1].f;
+    if(v==='′'||v===')'||prev==='(') s+=v; else s+=' '+v;
+  });
+  return s;
+}
+/* ---------- Variations ---------- */
+const VARS={
+  req:{name:'Required Cube',desc:'Every Solution must contain a cube showing the chosen symbol (a wild cube doesn’t count).',param:'symbol'},
+  wild:{name:'Wild Cube',desc:'The chosen cube may stand for any symbol except a digit — the same symbol everywhere it’s used.',param:'cube'},
+  ui:{name:'∪ and ∩ Interchangeable',desc:'Any ∪ cube may be used as ∩, and any ∩ cube as ∪.'},
+  vl:{name:'V and Λ Interchangeable',desc:'Any V cube may be used as Λ, and any Λ cube as V.'},
+  twoops:{name:'Two Operations',desc:'Each Set-Name must contain at least two operation symbols (∪ ∩ − ′).'},
+  multops:{name:'Multiple Operations',desc:'An operation cube that isn’t Forbidden may be used many times in a Solution.'},
+  shift:{name:'Shift from Permitted',desc:'On your turn you may move a cube from Permitted to Required or Forbidden instead of a regular move.'},
+  nonull:{name:'No Null Restrictions',desc:'Every Restriction must remove at least one card from the Universe.'},
+  abs:{name:'Absolute Value',desc:'Solution-writers may read any upside-down Goal cube as right-side up.'},
+  dbl:{name:'Double Set',desc:'Cards in the chosen set count double in every Solution.',param:'expr'},
+  card:{name:'Required/Forbidden Card',desc:'One chosen card must be (or must not be) in every Set-Name.',param:'card'},
+  blank:{name:'Blank Card Wild',desc:'Each Solution-writer says which colors, if any, are on the blank card.'},
+  symdiff:{name:'Symmetric Difference',desc:'− means symmetric difference: A − B is the cards in A or B but not both.'},
+  two:{name:'Two Solutions',desc:'Each writer writes two Solutions; the second must name at least one card the first doesn’t.'}
+};
+const VARLIST={
+  elem:['req','wild','ui','vl','twoops','multops','shift'],
+  mid:['req','wild','ui','vl','twoops','multops','shift','nonull','abs'],
+  jr:['req','wild','ui','vl','twoops','multops','shift','nonull','abs','dbl','card','blank'],
+  sr:['req','wild','ui','vl','twoops','multops','shift','nonull','abs','dbl','card','blank','symdiff','two']
+};
+const OPSYM=['∪','∩','−','′'];
+const hasVar=k=>!!(S&&S.vars&&S.vars.some(v=>v.key===k));
+const getVar=k=>S&&S.vars?S.vars.find(v=>v.key===k):null;
+function kindOfSym(f){return COLORS.includes(f)?'color':OPSYM.includes(f)?'op':'res';}
+function allowedMeanings(c){
+  if(c.id!=null&&c.id===S.wildId) return SYM.filter(f=>G.div==='elem'?!(f==='⊂'||f==='='):true);
+  const m=[c.face];
+  if(hasVar('ui')&&(c.face==='∪'||c.face==='∩')) m.push(c.face==='∪'?'∩':'∪');
+  if(hasVar('vl')&&(c.face==='V'||c.face==='Λ')) m.push(c.face==='V'?'Λ':'V');
+  return m;
+}
+function effUniverse(blank){return S.universe.map(t=>(t===0&&hasVar('blank')&&blank!=null)?blank:t);}
+function weightsFor(eff){const W=Array(16).fill(0),D=hasVar('dbl')?getVar('dbl').mask:0;eff.forEach(t=>{W[t]+=((D>>t)&1)?2:1;});return W;}
+function cntW(m,W){let c=0;for(let t=0;t<16;t++) if((m>>t)&1) c+=W[t];return c;}
+function goalAlts(shape,slots){
+  const negIdx=slots.map((x,i)=>x.neg?i:-1).filter(i=>i>=0),vals=new Set();
+  for(let mask=0;mask<(1<<negIdx.length);mask++){
+    vals.add(SHAPES[shape].calc(slots.map((x,i)=>{const f=cubeById(x.id).face;const j=negIdx.indexOf(i);const neg=x.neg&&!(j>=0&&((mask>>j)&1));return neg?-f:f;})));
+  }
+  return [...vals];
+}
+function goalsNow(){
+  if(S.goal) return hasVar('abs')?S.goal.alts:[S.goal.value];
+  const v=goalValue();if(v==null) return [];
+  return hasVar('abs')?goalAlts(S.gd.shape,S.gd.slots):[v];
+}
+function goalText(goals){return goals.length>1?`${goals[0]} (or ${goals.slice(1).join(' or ')} with Absolute Value)`:String(goals[0]);}
+function resolveLine(line,wm){return line.map(t=>t.p?t:{...t,f:(t.id===S.wildId&&S.wildId!=null)?(wm||cubeById(t.id).face):t.f});}
+/* judge one Solution (restrictions + set-name). ctx={allowance,goals}, sh={wildMeaning,blank} */
+function judgePart(part,ctx,sh){
+  const out={ok:false,reason:'',pass:null,setMask:null,count:null,eff:null};
+  const eff=effUniverse(sh.blank),U=eff.reduce((m,t)=>m|(1<<t),0),W=weightsFor(eff);
+  out.eff=eff;
+  const restr=part.restr.filter(l=>l.length).map(l=>resolveLine(l,sh.wildMeaning));
+  const set=resolveLine(part.set,sh.wildMeaning);
+  if(!set.length){out.reason='The Set-Name is empty.';return out;}
+  for(const l of [...restr,set]) for(const t of l) if(t.id!=null){
+    const c=cubeById(t.id);
+    if(!allowedMeanings(c).includes(t.f)){out.reason=`The ${c.face} cube can’t be used as ${t.f}.`;return out;}
+  }
+  const sd=hasVar('symdiff');
+  let pass=FULL;
+  try{
+    for(const line of restr){
+      const ms=new Set([...restrictionMasks(toParse(line),sd)].map(m=>m&U));
+      if(ms.size>1){out.reason='A Restriction is ambiguous — it can be grouped different ways that keep different cards. Add parentheses.';return out;}
+      const m=[...ms][0];
+      if(hasVar('nonull')&&m===U){out.reason='No Null Restrictions: each Restriction must remove at least one card.';return out;}
+      pass&=m;
+    }
+  }catch(e){out.reason='Restriction: '+e.message;return out;}
+  let sets;
+  try{
+    if(set.some(t=>t.f==='⊂'||t.f==='=')) throw new Error('⊂ and = can’t be used in the Set-Name, only in a Restriction.');
+    sets=parseSide(toParse(set),sd);
+  }catch(e){out.reason='Set-Name: '+e.message;return out;}
+  const counts=new Set([...sets].map(m=>cntW(m&pass&U,W)));
+  out.pass=pass&U;
+  if(counts.size>1){out.reason='The Set-Name is ambiguous — grouping it different ways gives different answers. Add parentheses.';return out;}
+  out.setMask=[...sets][0]&pass&U;
+  out.count=cntW(out.setMask,W);
+  const ids=new Set();
+  [...restr,set].forEach(l=>l.forEach(t=>{if(t.id!=null) ids.add(t.id);}));
+  out.ids=[...ids];
+  const setCubes=set.filter(t=>t.id!=null).length;
+  if(G.div==='elem'&&ids.size<2){out.reason='Elementary solutions must use at least 2 cubes.';return out;}
+  if(!restr.length&&setCubes<2){out.reason='A Set-Name needs at least 2 cubes unless you also write a Restriction.';return out;}
+  const missing=inLoc('req').filter(c=>!ids.has(c.id));
+  if(missing.length){out.reason='Required cube'+(missing.length>1?'s':'')+' not used: '+missing.map(c=>c.face).join(', ')+'.';return out;}
+  const usedRes=[...ids].filter(id=>cubeById(id).loc==='res').length;
+  if(usedRes>ctx.allowance){out.reason='Too many cubes from Resources were used.';return out;}
+  if([...ids].some(id=>['forb','goal'].includes(cubeById(id).loc))){out.reason='A Forbidden cube was used.';return out;}
+  if(hasVar('twoops')&&set.filter(t=>t.id!=null&&OPSYM.includes(t.f)).length<2){out.reason='Two Operations: the Set-Name needs at least two operation symbols (∪ ∩ − ′).';return out;}
+  const rv=getVar('req');
+  if(rv&&![...restr,set].some(l=>l.some(t=>t.id!=null&&t.id!==S.wildId&&cubeById(t.id).face===rv.sym&&t.f===rv.sym))){out.reason=`Required Cube: the Solution must contain a ${rv.sym} cube (a wild cube doesn’t count).`;return out;}
+  const cv=getVar('card');
+  if(cv){const inSet=(out.setMask>>eff[cv.k])&1;
+    if(cv.mode==='req'&&!inSet){out.reason='Required Card: the marked card must be in the set your Set-Name names.';return out;}
+    if(cv.mode==='forb'&&inSet){out.reason='Forbidden Card: the marked card must not be in the set your Set-Name names.';return out;}}
+  if(!ctx.goals.includes(out.count)){out.reason=`This ${hasVar('dbl')?'counts as':'names'} ${out.count} card${out.count===1?'':'s'}, but the Goal is ${goalText(ctx.goals)}.`;return out;}
+  out.ok=true;out.reason=`${hasVar('dbl')?'Counts as':'Names exactly'} ${out.count} card${out.count===1?'':'s'} — matches the Goal.`;
+  return out;
+}
+/* judge everything a writer handed in */
+function judgeWriter(sol,ctx){
+  if(!sol||sol.gaveUp) return {ok:false,reason:'No solution was written.',parts:[]};
+  const sh={wildMeaning:sol.wildMeaning,blank:sol.blank};
+  const parts=sol.parts.map(pt=>judgePart(pt,ctx,sh));
+  if(!parts.every(r=>r.ok)){
+    const bad=parts.findIndex(r=>!r.ok);
+    return {ok:false,reason:(parts.length>1?`Solution ${bad+1}: `:'')+parts[bad].reason,parts};
+  }
+  if(parts.length>1&&!(parts[1].setMask&~parts[0].setMask)) return {ok:false,reason:'Two Solutions: the second Solution must name at least one card the first one doesn’t.',parts};
+  return {ok:true,reason:parts.length>1?'Both Solutions are correct, and the second names a new card.':parts[0].reason,parts};
+}
+
+/* ============================================================
+   Solver (used to show an example solution after a shake)
+   ============================================================ */
+const SYM=['B','R','G','Y','V','Λ','∪','∩','−','′','⊂','='];
+const SI=Object.fromEntries(SYM.map((s,i)=>[s,i]));
+function stripOuter(s){
+  if(s[0]!=='(') return s;
+  let d=0;
+  for(let i=0;i<s.length;i++){if(s[i]==='(')d++;else if(s[i]===')'){d--;if(d===0&&i<s.length-1) return s;}}
+  return s.slice(1,-1);
+}
+/* core search. o={U,cnt,goals:Set,req,perm,res,allowance,allowRestr,sd,idx,unlimited:Set} */
+function solveCore(o,verify,deadline){
+  const late=()=>performance.now()>deadline;
+  const {U,cnt,goals,req,perm,res,allowance,sd,idx}=o;
+  const base=req.map((r,i)=>r+perm[i]),avail=base.map((b,i)=>b+res[i]);
+  const feas=u=>{let ex=0;for(let i=0;i<12;i++){let v=u[i];if(o.unlimited.has(i)&&base[i]>0) v=Math.min(v,base[i]);if(v>avail[i])return false;const e=v-base[i];if(e>0)ex+=e;}return ex<=allowance;};
+  const hasReq=u=>{for(let i=0;i<12;i++) if(u[i]<req[i]) return false;return true;};
+  const add=(M,u,m,s)=>{const k=u.join(',')+'|'+m;if(!M.has(k)) M.set(k,{u,m,s});};
+  const lv=[[]],MAXN=7,CAP=40000;
+  const L1=new Map();
+  for(const s of ['B','R','G','Y','V','Λ']){const u=Array(12).fill(0);u[idx(s)]=1;if(feas(u)) add(L1,u,atomMask(s)&U,s);}
+  lv.push([...L1.values()]);
+  let timedOut=false;
+  for(let n=2;n<=MAXN;n++){
+    const M=new Map(),ci=idx('′');
+    if(avail[ci]>0||o.unlimited.has(ci)) for(const x of lv[n-1]){const u=x.u.slice();u[ci]++;if(feas(u)) add(M,u,U&~x.m,x.s+'′');}
+    outer: for(let a=1;a<=n-2;a++){
+      const b=n-1-a;
+      for(const x of lv[a]){
+        if(M.size>CAP||late()) break outer;
+        for(const y of lv[b]) for(const op of ['∪','∩','−']){
+          const oi=idx(op);if(!avail[oi]) continue;
+          const u=new Array(12);for(let i=0;i<12;i++) u[i]=x.u[i]+y.u[i];u[oi]++;
+          if(!feas(u)) continue;
+          const m=op==='∪'?(x.m|y.m):op==='∩'?(x.m&y.m):sd?(x.m^y.m):(x.m&~y.m);
+          add(M,u,m,'('+x.s+' '+op+' '+y.s+')');
+        }
+      }
+    }
+    lv.push([...M.values()]);
+    for(const e of lv[n]) if(goals.has(cnt[e.m])&&hasReq(e.u)){const v=verify({set:stripOuter(e.s)});if(v) return v;if(late()) break;}
+    if(late()){timedOut=true;break;}
+  }
+  if(o.allowRestr&&!late()){
+    const R=new Map();
+    for(let a=1;a<=3&&a<lv.length;a++) for(let b=1;b<=3&&b<lv.length;b++){
+      for(const x of lv[a]){
+        if(late()) break;
+        for(const y of lv[b]) for(const rel of ['⊂','=']){
+          const ri=idx(rel);if(!avail[ri]) continue;
+          const u=new Array(12);for(let i=0;i<12;i++) u[i]=x.u[i]+y.u[i];u[ri]++;
+          if(!feas(u)) continue;
+          const pass=rel==='⊂'?((U&~x.m)|y.m):(U&~(x.m^y.m));
+          add(R,u,pass,stripOuter(x.s)+' '+rel+' '+stripOuter(y.s));
+        }
+      }
+    }
+    const SN=[].concat(lv[1]||[],lv[2]||[],lv[3]||[],lv[4]||[]);
+    let iter=0;
+    for(const r of R.values()){
+      for(const sn of SN){
+        if(!goals.has(cnt[sn.m&r.m])) continue;
+        const need=new Array(12);for(let i=0;i<12;i++) need[i]=Math.max(r.u[i],sn.u[i]);
+        if(!feas(need)||!hasReq(need)) continue;
+        const v=verify({restr:r.s,set:stripOuter(sn.s)});if(v) return v;
+      }
+      if(++iter%100===0&&late()){timedOut=true;break;}
+    }
+  }
+  return {none:true,timedOut:timedOut||late()};
+}
+function cntTable(W){const T=new Int16Array(65536);for(let m=1;m<65536;m++){const low=m&-m;T[m]=T[m^low]+W[31-Math.clz32(low)];}return T;}
+/* turn a found expression into real cube tokens */
+function assignCubes(cand,run,allowance){
+  const ui=hasVar('ui'),vl=hasVar('vl'),mo=hasVar('multops');
+  const pool=[...inLoc('req'),...inLoc('perm'),...(allowance>0?inLoc('res'):[])].filter(c=>c.kind!=='digit');
+  const effFace=c=>(c.id===S.wildId&&run.wild!=null)?run.wild:c.face;
+  const can=(c,f)=>{const e=effFace(c);if(e===f) return 2;if(c.id===S.wildId&&run.wild!=null) return 0;
+    if(ui&&(e==='∪'||e==='∩')&&(f==='∪'||f==='∩')) return 1;if(vl&&(e==='V'||e==='Λ')&&(f==='V'||f==='Λ')) return 1;return 0;};
+  const global=new Set(),resUsed=new Set(),rank={req:0,perm:1,res:2};
+  const lineFrom=str=>{
+    const used=new Set(),out=[];
+    for(const ch of str){
+      if(ch===' ') continue;
+      if(ch==='('||ch===')'){out.push({p:ch});continue;}
+      const isOp=OPSYM.includes(ch);
+      const cs=pool.filter(c=>can(c,ch)>0&&(!used.has(c.id)||(mo&&isOp))&&(c.loc!=='res'||resUsed.has(c.id)||resUsed.size<allowance));
+      if(!cs.length) return null;
+      const score=c=>(used.has(c.id)?1000:0)+(c.loc==='req'&&!global.has(c.id)?0:global.has(c.id)?100:200)+(can(c,ch)===2?0:10)+rank[c.loc];
+      cs.sort((a,b)=>score(a)-score(b));
+      const c=cs[0];used.add(c.id);global.add(c.id);if(c.loc==='res') resUsed.add(c.id);
+      out.push({id:c.id,f:ch});
+    }
+    return out;
+  };
+  const set=lineFrom(cand.set);if(!set) return null;
+  const restr=[];
+  if(cand.restr){const r=lineFrom(cand.restr);if(!r) return null;restr.push(r);}
+  return {restr,set};
+}
+function solveAll(allowance,goals,extra,budget=3000){
+  const deadline=performance.now()+budget;
+  const ui=hasVar('ui'),vl=hasVar('vl');
+  const idx=f=>ui&&f==='∩'?SI['∪']:vl&&f==='Λ'?SI['V']:SI[f];
+  const usable=c=>c.kind!=='digit'&&(c.loc==='req'||c.loc==='perm'||(c.loc==='res'&&allowance>0));
+  const wc=hasVar('wild')&&S.wildId!=null?cubeById(S.wildId):null;
+  const wildOpts=wc&&usable(wc)?[wc.face,...allowedMeanings(wc).filter(f=>f!==wc.face)]:[null];
+  const blankOpts=hasVar('blank')&&S.universe.includes(0)?[0,...Array.from({length:15},(_,i)=>i+1)]:[null];
+  const runs=[];for(const b of blankOpts) for(const w of wildOpts) runs.push({blank:b,wild:w});
+  let timedOut=false;
+  for(let k=0;k<runs.length;k++){
+    const run=runs[k];
+    const cnts=loc=>{const a=Array(12).fill(0);inLoc(loc).forEach(c=>{if(c.kind==='digit') return;const f=(c.id===S.wildId&&run.wild!=null)?run.wild:c.face;a[idx(f)]++;});return a;};
+    const eff=effUniverse(run.blank),U=eff.reduce((m,t)=>m|(1<<t),0);
+    const req=cnts('req'),perm=cnts('perm'),res=cnts('res');
+    const unlimited=new Set(hasVar('multops')?OPSYM.map(idx):[]);
+    const now=performance.now(),slice=Math.max(150,(deadline-now)/(runs.length-k));
+    const o={U,cnt:cntTable(weightsFor(eff)),goals:new Set(goals),req,perm,res,allowance,allowRestr:DIV[G.div].restr,sd:hasVar('symdiff'),idx,unlimited};
+    const r=solveCore(o,cand=>{
+      const part=assignCubes(cand,run,allowance);if(!part) return null;
+      const sh={wildMeaning:run.wild,blank:run.blank};
+      const jr=judgePart(part,{allowance,goals},sh);
+      if(!jr.ok||(extra&&!extra(jr))) return null;
+      return {part,sh,r:jr,ids:jr.ids};
+    },Math.min(deadline,now+slice));
+    if(!r.none) return r;
+    if(r.timedOut) timedOut=true;
+    if(performance.now()>deadline){timedOut=k<runs.length-1||timedOut;break;}
+  }
+  return {none:true,timedOut};
+}
+function computeExample(allow,goals,budget){
+  const a=solveAll(allow,goals,null,budget||3000);
+  if(a.none) return {found:false,timedOut:a.timedOut};
+  const out={found:true,first:a,ids:a.ids};
+  if(hasVar('two')){const b=solveAll(allow,goals,r=>!!(r.setMask&~a.r.setMask),budget?Math.min(budget,2000):2000);out.second=b.none?null:b;}
+  return out;
+}
+function countsAt(loc){const a=Array(12).fill(0);inLoc(loc).forEach(c=>{if(c.kind!=='digit') a[SI[c.face]]++;});return a;}
+
+/* ============================================================
+   Game flow
+   ============================================================ */
+function startGame(){
+  const st=UI.setup;
+  if(st.online&&NET.guest){st.names[1]=NET.guest.name;st.colors[1]=NET.guest.color;}
+  const names=st.vsAI?[(st.names[0]||'').trim()||'You','🤖 Computer']:st.online?[(st.names[0]||'').trim()||'Player 1',NET.guest?NET.guest.name:'Player 2']:st.names.slice(0,st.n).map((n,i)=>(n||'').trim()||('Player '+(i+1)));
+  if(st.online) st.vsAI=false;
+  try{localStorage.setItem('onsets.players',JSON.stringify({names:st.names,colors:st.colors}));}catch(e){}
+  G={players:names.map((n,i)=>({name:n,score:0,ai:st.vsAI&&i===1,color:st.colors[i]})),aiIdx:st.vsAI?1:null,aiLevel:st.aiLevel,
+     div:st.div,timers:st.timers,learning:st.learning,variations:st.variations,setter:st.first,shakeNo:0,history:[]};
+  startShake();
+}
+function startShake(){
+  G.shakeNo++;
+  S={setter:G.setter,dealer:prv(G.setter),phase:G.div==='elem'?'preset':'roll',cubes:[],universe:[],uMask:0,
+     goal:null,gd:{shape:'single',slots:[{id:null,neg:false}]},turn:null,lastMover:null,lastWasGoal:true,sel:null,
+     log:[],challenge:null,writers:[],wi:0,sols:{},draft:null,results:null,solver:null,dealPick:new Set(),dealMode:'random',
+     vars:[],varOrder:[],vd:{},wildId:null,scratch:[],presetFaces:['V','V','Λ'],presetFlip:null,hint:{open:false,key:null,level:0,res:null,busy:false,logged:{}},dealCount:8+(G.div==='jr'||G.div==='sr'?2:0),justRolled:false};
+  G.S=S;setTimer(null);render();
+}
+function rollCubes(preset){
+  let id=0;const cubes=[];const add=(kind,face)=>cubes.push({id:id++,kind,face,loc:'res'});
+  for(let i=0;i<8;i++) add('color',pick(COLORS));
+  for(let i=0;i<4;i++) add('op',pick(OPS));
+  if(preset) preset.forEach(f=>add('res',f)); else for(let i=0;i<3;i++) add('res',pick(RESF));
+  for(let i=0;i<3;i++) add('digit',pick(DIGITS));
+  S.cubes=cubes;S.phase='deal';S.justRolled=true;S.deck=shuffle([...Array(16).keys()]);S.lastDealt=null;
+  S.log.push(`${P(S.setter)} rolled the cubes.`);
+  render();
+}
+function setUniverse(types){
+  S.universe=types.slice().sort((a,b)=>POP[a]-POP[b]||a-b);
+  S.uMask=S.universe.reduce((m,t)=>m|(1<<t),0);
+}
+function confirmUniverse(){
+  setUniverse(S.universe);
+  S.log.push(`${P(S.dealer)} dealt ${S.universe.length} cards and called “Universe Set!”`);
+  if(G.variations){S.phase='vars';S.varOrder=varOrder();S.vars=[];S.vd={};setTimer(60,'Choose a variation');}
+  else{S.phase='goal';setTimer(120,'Set the Goal');}
+  render();
+}
+function varQuota(p){const n=G.players.length;if(G.div==='sr') return n===3?2:3;if(n===3) return 1;return p===S.setter?1:2;}
+function varOrder(){
+  const n=G.players.length,left={},order=[];let p=S.setter;
+  for(let k=0;k<n;k++){left[p]=varQuota(p);p=nxt(p);}
+  let any=true;
+  while(any){any=false;p=S.setter;for(let k=0;k<n;k++){if(left[p]>0){order.push(p);left[p]--;any=true;}p=nxt(p);}}
+  return order;
+}
+const varPicker=()=>S.varOrder[S.vars.length];
+function wildEligible(c){return c.loc==='res'&&c.kind!=='digit'&&!(G.div!=='elem'&&(c.face==='⊂'||c.face==='='));}
+function exprSymbols(expr){return expr.filter(t=>!t.p).length;}
+function vdCheck(){
+  const vd=S.vd;if(!vd.key) return 'Choose a variation.';
+  if(vd.key==='req'&&!vd.sym) return 'Choose the symbol that must be used.';
+  if(vd.key==='wild'&&vd.cubeId==null) return 'Choose the cube that will be wild.';
+  if(vd.key==='card'&&vd.k==null) return 'Choose a card.';
+  if(vd.key==='dbl'){
+    if(!vd.expr||!vd.expr.length) return 'Name the set with the keys below.';
+    if(exprSymbols(vd.expr)>4) return 'Use at most four symbols (parentheses don’t count).';
+    let ms;try{ms=parseSide(toParse(vd.expr),hasVar('symdiff'));}catch(e){return e.message;}
+    const m=[...ms].map(x=>x&S.uMask);
+    if(new Set(m).size>1) return 'Ambiguous — add parentheses.';
+    if(!m[0]) return 'The set can’t be empty — it must contain at least one card.';
+    if(m[0]===S.uMask) return 'The set can’t be the whole Universe.';
+  }
+  return null;
+}
+function varParamText(v){
+  if(v.key==='req') return v.sym;
+  if(v.key==='wild') return '★ '+cubeById(v.cubeId).face;
+  if(v.key==='dbl') return lineText(v.expr);
+  if(v.key==='card') return v.mode==='req'?'must be in':'must stay out';
+  return '';
+}
+function confirmVar(){
+  if(vdCheck()) return;
+  const vd=S.vd,v={key:vd.key,by:varPicker()};
+  if(vd.key==='req') v.sym=vd.sym;
+  if(vd.key==='wild'){v.cubeId=vd.cubeId;S.wildId=vd.cubeId;}
+  if(vd.key==='card'){v.k=vd.k;v.mode=vd.mode||'req';}
+  if(vd.key==='dbl'){v.expr=vd.expr.slice();v.mask=[...parseSide(toParse(vd.expr),hasVar('symdiff'))][0];}
+  S.vars.push(v);S.vd={};
+  S.log.push(`${P(v.by)} chose the variation <b>${VARS[v.key].name}</b>${varParamText(v)?' ('+esc(varParamText(v))+')':''}.`);
+  if(S.vars.length>=S.varOrder.length){S.phase='goal';setTimer(120,'Set the Goal');}
+  else setTimer(60,'Choose a variation');
+  render();
+}
+function goalValue(){
+  const sh=SHAPES[S.gd.shape];
+  if(S.gd.slots.some(s=>s.id==null)) return null;
+  return sh.calc(S.gd.slots.map(s=>cubeById(s.id).face*(s.neg?-1:1)));
+}
+function confirmGoal(){
+  const v=goalValue();
+  S.gd.slots.forEach(s=>cubeById(s.id).loc='goal');
+  inLoc('res').filter(c=>c.kind==='digit').forEach(c=>c.loc='forb');
+  S.goal={shape:S.gd.shape,slots:S.gd.slots.map(s=>({...s})),value:v};
+  S.goal.alts=goalAlts(S.goal.shape,S.goal.slots).sort((a,b)=>(a===v?-1:b===v?1:a-b));
+  S.phase='play';S.turn=nxt(S.setter);S.lastMover=S.setter;S.lastWasGoal=true;
+  S.log.push(`${P(S.setter)} set the Goal: <b>${v}</b> — “Goal!”`);
+  setTimer(120,'First move (2 min)');render();
+}
+function moveBlock(c,dest){
+  if(c.loc==='perm'){
+    if(dest==='perm') return 'This cube is already in Permitted.';
+    if(dest==='forb'&&G.div!=='elem'&&(c.face==='⊂'||c.face==='=')) return 'Shift from Permitted: a ⊂ or = cube may never be shifted to Forbidden.';
+    return null;
+  }
+  const r=inLoc('res').length;
+  if(dest==='forb'){
+    if(r===1) return 'The last cube in Resources can never go to Forbidden.';
+    if(G.div!=='elem'&&(c.face==='⊂'||c.face==='=')&&r>4) return 'A ⊂ or = cube can’t go to Forbidden until 4 or fewer cubes are left in Resources.';
+  }
+  return null;
+}
+function doMove(id,dest){
+  const c=cubeById(id);if(!c||moveBlock(c,dest)) return;
+  const from=c.loc;c.loc=dest;
+  S.log.push(from==='perm'?`${P(S.turn)} shifted ${faceTxt(c)} from Permitted to ${LOCNAME[dest]}.`:`${P(S.turn)} moved ${faceTxt(c)} to ${LOCNAME[dest]}.`);
+  S.lastMover=S.turn;S.lastWasGoal=false;S.sel=null;
+  if(inLoc('res').length===0){S.phase='lastcube';setTimer(60,'Last chance to challenge');}
+  else{S.turn=nxt(S.turn);setTimer(60,'Move');}
+  render();
+}
+function faceTxt(c){return c.kind==='color'?`<b style="color:var(--${c.face})">${c.face}</b>`:`<b>${c.face}</b>`;}
+function nowBlock(p){
+  if(p===S.lastMover) return 'You can’t challenge your own move.';
+  if(!S.cubes.some(c=>c.loc==='req'||c.loc==='perm')) return 'Now needs at least one cube in Required or Permitted.';
+  if(inLoc('res').length<2) return 'Now needs at least two cubes left in Resources.';
+  return null;
+}
+function impBlock(p){return p===S.lastMover?'You can’t challenge your own move.':null;}
+function startChallenge(type,p){
+  const mover=S.lastMover,n=G.players.length;
+  const third=n===3?[0,1,2].find(i=>i!==p&&i!==mover):null;
+  const writer=type==='now'?p:mover;
+  S.challenge={type,challenger:p,mover,third,writer,thirdWrites:null,allowance:type==='now'?1:99,againstGoal:S.lastWasGoal};
+  S.log.push(`<b>${P(p)} challenged ${type==='now'?'NOW':'IMPOSSIBLE'}</b> against ${P(mover)}${S.lastWasGoal?'’s Goal':''}.`);
+  if(third!=null){S.phase='third';setTimer(null);}
+  else beginWriting([writer]);
+  render();
+}
+function noChallenge(){
+  S.challenge={type:'none',allowance:0};
+  S.log.push('No challenge — everyone writes a Solution.');
+  const order=[];let p=nxt(S.lastMover);for(let k=0;k<G.players.length;k++){order.push(p);p=nxt(p);}
+  beginWriting(order);render();
+}
+function beginWriting(ws){
+  S.writers=ws;S.wi=0;
+  if(NET.on){S.phase='write';S.submitted={};S.draft=null;setTimer(120,'Write a Solution');return;}
+  S.phase='handoff';setTimer(null);
+}
+function newDraft(){const np=()=>({restr:[],set:[],active:'set'});return {parts:hasVar('two')?[np(),np()]:[np()],cur:0,wildMeaning:null,blank:null};}
+function prepWrite(){
+  const np=()=>({restr:[],set:[],active:'set'});
+  S.draft={parts:hasVar('two')?[np(),np()]:[np()],cur:0,wildMeaning:null,blank:null};S.phase='write';setTimer(120,'Write a Solution');
+}
+function startWrite(){prepWrite();render();}
+function submitDraft(gaveUp){
+  if(NET.on){
+    const sol=gaveUp?{gaveUp:true,parts:[]}:S.draft;
+    S.draft=null;
+    if(NET.host) netReceiveSol(NET.me,sol);
+    else{NET.sentSol=true;netSend({type:'sol',sol});render();}
+    return;
+  }
+  const p=S.writers[S.wi];
+  S.sols[p]=gaveUp?{gaveUp:true,parts:[]}:S.draft;
+  S.draft=null;S.wi++;
+  if(S.wi<S.writers.length){S.phase='handoff';setTimer(null);render();}
+  else finishShake();
+}
+function finishShake(){
+  const ch=S.challenge,res={},pts={};
+  const jctx={allowance:ch.allowance,goals:goalsNow()};
+  S.writers.forEach(p=>res[p]=judgeWriter(S.sols[p],jctx));
+  if(ch.type==='none'){G.players.forEach((_,p)=>pts[p]=res[p].ok?4:2);}
+  else{
+    const wOk=res[ch.writer].ok;
+    if(ch.type==='now'){pts[ch.challenger]=wOk?6:2;pts[ch.mover]=wOk?2:6;}
+    else{pts[ch.mover]=wOk?6:2;pts[ch.challenger]=wOk?2:6;}
+    if(ch.third!=null) pts[ch.third]=ch.thirdWrites?(res[ch.third].ok?4:2):(wOk?2:4);
+  }
+  Object.entries(pts).forEach(([p,v])=>G.players[p].score+=v);
+  G.history.push({shake:G.shakeNo,pts:{...pts}});
+  S.results={res,pts};S.phase='results';S.solver='pending';setTimer(null);render();
+  setTimeout(()=>{
+    S.solver=computeExample(ch.allowance,goalsNow());
+    render();
+  },60);
+}
+function nextShake(){G.setter=nxt(G.setter);startShake();}
+
+/* ============================================================
+   Timer
+   ============================================================ */
+let TIMER={end:null,label:''},tick=null;
+function setTimer(sec,label){
+  if(!G||!G.timers||sec==null){TIMER={end:null,label:''};return;}
+  TIMER={end:Date.now()+sec*1000,label};
+}
+function timerText(){
+  if(!TIMER.end) return '';
+  const left=Math.max(0,Math.ceil((TIMER.end-Date.now())/1000));
+  return left===0?'⏳ Time!':`⏳ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+}
+tick=setInterval(()=>{document.querySelectorAll('.timerv').forEach(el=>{el.textContent=timerText();el.style.display=el.textContent?'':'none';el.classList.toggle('out',el.textContent==='⏳ Time!');});},250);
+
+/* ============================================================
+   Rendering pieces
+   ============================================================ */
+function cardHTML(t,cls='',attrs=''){return `<div class="card ${cls}" ${attrs}>${COLORS.map(c=>`<i class="${t&CBIT[c]?'c'+c:'e'}"></i>`).join('')}</div>`;}
+const TIPS={
+  '∪':'Union (“or”): cards with either color.',
+  '∩':'Intersection (“and”): cards with both colors.',
+  '−':'Minus (“without”): first set without the second.',
+  '′':'Complement (“not”): cards not in the set.',
+  'V':'Universe (“all”): all the cards.',
+  'Λ':'Empty set (“none”): no cards.',
+  '⊂':'Subset: first color must have the second.',
+  '=':'Equals: each color must have the other.'
+};
+function cubeTip(c,neg){
+  if(c.kind==='color') return CNAME[c.face]+' cube';
+  if(c.kind==='digit') return neg?`Digit −${c.face} (upside down = negative).`:`Digit ${c.face}: used to set the Goal.`;
+  return TIPS[c.face]||c.face+' cube';
+}
+function cubeHTML(c,{cls='',attrs='',small=false,neg=false,note=''}={}){
+  const inner=c.kind==='color'?`<span class="dot c${c.face}">${c.face}</span>`:`<span class="sym">${c.face}</span>`;
+  const isWild=c.id!=null&&S&&S.wildId===c.id&&c.loc!=null;
+  const label=(isWild?'★ Wild cube — may stand for any symbol. ':'')+cubeTip(c,neg)+(note?' — '+note:'');
+  if(c.id!=null&&S&&S.hint&&S.hint.level>=3&&S.hint.glow&&S.hint.glow.has(c.id)) cls+=' hintglow';
+  return `<div class="cube k-${c.kind} ${small?'sm':''} ${neg?'neg':''} ${cls}" title="${esc(label)}" ${attrs}>${inner}${isWild||c.wildMark?'<b class="wildstar">★</b>':''}</div>`;
+}
+function goalShapeHTML(shape,slots,interactive){
+  const sh=SHAPES[shape],sz=50;
+  const w=(Math.max(...sh.cells.map(c=>c[1]))+1)*sz-6,h=(Math.max(...sh.cells.map(c=>c[0]))+1)*sz-6;
+  return `<div class="goalshape" style="width:${w}px;height:${h}px">${sh.cells.map((cell,i)=>{
+    const s=slots[i]||{};const c=s.id!=null?cubeById(s.id):null;
+    const inner=c?cubeHTML(c,{neg:s.neg,cls:interactive?'click':'',attrs:interactive?`data-a="flip" data-i="${i}"`:''}):'';
+    return `<div class="slot" style="left:${cell[1]*sz}px;top:${cell[0]*sz}px">${inner}</div>`;}).join('')}</div>`;
+}
+function miniShape(shape){
+  const sh=SHAPES[shape],sz=17;
+  const w=(Math.max(...sh.cells.map(c=>c[1]))+1)*sz,h=(Math.max(...sh.cells.map(c=>c[0]))+1)*sz;
+  return `<div class="mini" style="width:${w}px;height:${h}px">${sh.cells.map(c=>`<span style="left:${c[1]*sz}px;top:${c[0]*sz}px"></span>`).join('')}</div>`;
+}
+function scoresHTML(){
+  if(!G) return '';
+  return G.players.map((p,i)=>{const on=S&&isActive(i);return `<span class="chip ${on?'on':''}" style="${on?'background:'+pc(i):''}"><span class="pdot" style="background:${on?'#fff':pc(i)}"></span>${esc(p.name)} <small>${p.score}</small></span>`;}).join('');
+}
+function isActive(i){
+  if(!S) return false;
+  switch(S.phase){
+    case 'preset':case 'roll':case 'goal':return i===S.setter;
+    case 'deal':return i===S.dealer;
+    case 'vars':return i===varPicker();
+    case 'play':return i===S.turn;
+    case 'third':return i===S.challenge.third;
+    case 'handoff':case 'write':return NET.on?(S.writers.includes(i)&&!(S.submitted&&S.submitted[i])):i===S.writers[S.wi];
+  }
+  return false;
+}
+function activePlayer(){
+  if(!S) return null;
+  for(let i=0;i<G.players.length;i++) if(isActive(i)) return i;
+  return null;
+}
+function stepList(){return G.variations?['Roll','Deal','Variations','Goal','Move Cubes','Write','Results']:['Roll','Deal','Goal','Move Cubes','Write','Results'];}
+function stepIndex(){
+  const m={preset:'Roll',roll:'Roll',deal:'Deal',vars:'Variations',goal:'Goal',play:'Move Cubes',lastcube:'Move Cubes',third:'Move Cubes',handoff:'Write',write:'Write',results:'Results'}[S.phase];
+  return Math.max(0,stepList().indexOf(m));
+}
+function stepsHTML(){
+  const k=stepIndex(),L=stepList();
+  return `<div class="steps">${L.map((t,i)=>`<div class="step ${i<k?'done':i===k?'now':''}"><span class="sn">${i<k?'✓':i+1}</span>${S.phase==='third'&&t==='Move Cubes'?'Challenge!':t}</div>`).join('')}</div>`;
+}
+function turnPillHTML(){
+  if(!G||G.ended||!S) return '';
+  const ap=activePlayer(),step=S.phase==='third'?'Challenge!':stepList()[stepIndex()];
+  return `<span class="turnpill" style="background:${ap==null?'#ffffff2e':pc(ap)}">${ap==null?'Everyone':P(ap)}<small>· ${step}</small></span>`;
+}
+function statusHTML(title){
+  let who='',what='';
+  const ph=S.phase;
+  if(ph==='preset'||ph==='roll'){who=`${P(S.setter)} Is the Goal-Setter`;what=ph==='preset'?'Set the 3 restriction cubes in Resources, then roll.':'Roll all the cubes.';}
+  else if(ph==='deal'){who=`${P(S.dealer)} Deals the Universe`;what=`(the player to the right of the Goal-setter)`;}
+  else if(ph==='vars'){who=`${P(varPicker())} Chooses a Variation`;what=`Choice ${S.vars.length+1} of ${S.varOrder.length}`;}
+  else if(ph==='goal'){who=`${P(S.setter)} Sets the Goal`;what='Use 1–3 digit cubes.';}
+  else if(ph==='play'){who=`${P(S.turn)}’s Turn`;what=inLoc('res').length===1?'Last cube! Move it to Required or Permitted — or challenge.':'Move a cube from Resources — or challenge.';}
+  else if(ph==='lastcube'){who='All cubes are on the mat';what='Anyone except the last mover may still challenge Impossible.';}
+  else if(ph==='third'){who=`${P(S.challenge.third)} Decides`;what='Will you write a Solution too?';}
+  else if(ph==='handoff'||ph==='write'){who=`${P(S.writers[S.wi])} Writes a Solution`;what=S.writers.length>1?`Writer ${S.wi+1} of ${S.writers.length}`:'';}
+  else if(ph==='results'){who=`Shake ${G.shakeNo} Results`;what='';}
+  if(title){
+    const ap=activePlayer(),nm=ap!=null?P(ap):'';
+    who=ap!=null&&!title.includes(nm)?`${nm}: ${title}`:title;
+    what=ph==='vars'?`${S.vars.length+1} of ${S.varOrder.length}`:(ph==='write'&&S.writers.length>1)?`Writer ${S.wi+1} of ${S.writers.length}`:ph==='deal'?'(right of the Goal-Setter)':ph==='play'&&inLoc('res').length===1?'Last cube!':'';
+  }
+  return `<div class="status"><span class="who">${who}</span><span class="what">${what}</span></div>`;
+}
+function cardBadges(t,k){
+  const b=[];const cv=getVar('card'),dv=getVar('dbl');
+  if(cv&&cv.k===k) b.push(cv.mode==='req'?'MUST':'NEVER');
+  if(dv&&((dv.mask>>t)&1)) b.push('×2');
+  if(hasVar('blank')&&t===0) b.push('?');
+  return b;
+}
+function cardBadgeCls(t,k){const cv=getVar('card');return (cv&&cv.k===k?(cv.mode==='req'?'mustcard':'nevercard'):'')+(cardBadges(t,k).length?' badged':'');}
+function cardBadgeAttr(t,k){const b=cardBadges(t,k);return b.length?`data-badge="${b.join(' ')}"`:'';}
+function universeHTML(){
+  let body;
+  if(!S.universe.length) body=`<div class="muted">No cards dealt yet.</div>`;
+  else{
+    const r=S.phase==='results'?null:null;
+    body=`<div class="cards">${S.universe.map((t,k)=>cardHTML(t,cardBadgeCls(t,k)+(S.phase==='deal'&&t===S.lastDealt?' newcard':''),cardBadgeAttr(t,k))).join('')}</div>`;
+  }
+  return `<div class="panel"><h3>Universe <span class="muted tiny">${S.universe.length?S.universe.length+' cards':''}</span></h3>${body}</div>`;
+}
+function goalExprText(shape,slots){
+  const L='ABC',sh=SHAPES[shape];
+  let t=sh.text;
+  slots.forEach((x,i)=>{const c=x.id!=null?cubeById(x.id):null;const v=c?(x.neg?`(−${c.face})`:String(c.face)):'?';t=t.replace(L[i],v);});
+  return t;
+}
+function goalBuilderHTML(){
+  const v=goalValue(),n=S.universe.length;
+  return `<div class="gbuild"><div class="goalboxin">${goalShapeHTML(S.gd.shape,S.gd.slots,true)}</div>
+    <div><div class="gexpr">${esc(goalExprText(S.gd.shape,S.gd.slots))}</div>
+    <div class="goalval">${v==null?'= …':'= '+v}</div>
+    <div class="tiny" style="opacity:.8;margin-top:4px">${S.gd.slots.some(x=>x.id!=null)?'Tap a placed cube to flip it ↕':'Tap digit cubes to fill the shape'}</div></div></div>`;
+}
+function goalBoxHTML(){
+  let inner,cls='';
+  if(S.goal){
+    inner=`<div class="gbuild"><div>${goalShapeHTML(S.goal.shape,S.goal.slots,false)}</div><div><div class="gexpr">${esc(goalExprText(S.goal.shape,S.goal.slots))}</div><div class="goalval">= ${S.goal.value}</div>${hasVar('abs')&&S.goal.alts.length>1?`<div class="tiny" style="opacity:.85;margin-top:4px">or ${S.goal.alts.slice(1).join(' or ')} (Absolute Value)</div>`:''}</div></div>`;
+  }else if(S.phase==='goal'){inner=goalBuilderHTML();cls='building pulse';}
+  else inner=`<div style="opacity:.7">Not set yet</div>`;
+  return `<div class="goalbox ${cls}"><h3>Goal</h3>${inner}</div>`;
+}
+function goalColHTML(){return S.universe.length||S.goal?`<div class="goalcol">${goalBoxHTML()}</div>`:'';}
+function zoneHTML(loc,hint){
+  const cubes=inLoc(loc);
+  const sel=S.phase==='play'&&S.sel!=null?cubeById(S.sel):null;
+  let cls='',attrs='',title='';
+  if(sel){const b=moveBlock(sel,loc);if(b){cls='blocked';title=b;}else{cls='target pulse';attrs=`data-a="move" data-dest="${loc}"`;}}
+  const canShift=loc==='perm'&&S.phase==='play'&&hasVar('shift');
+  return `<div class="zone z-${loc} ${cls}" ${attrs} title="${esc(title)}"><h3>${LOCNAME[loc]}<span class="tiny" style="opacity:.7">${cubes.length||''}</span></h3><div class="hint">${hint}${canShift&&cubes.length?' · tap a cube to shift it':''}</div><div class="cubes">${cubes.map(c=>cubeHTML(c,{small:true,cls:canShift?'click'+(S.sel===c.id?' picked':''):'',attrs:canShift?`data-a="sel" data-id="${c.id}"`:''})).join('')}</div></div>`;
+}
+function presetTrayHTML(){
+  const blanks=Array(15).fill('<div class="cube k-blank" title="Not rolled yet">?</div>').join('');
+  return `<div class="tray pulse"><h3>Resources <span class="muted tiny">tap a blue cube to flip it — the rest are rolled next</span></h3>
+  <div class="cubes" style="align-items:flex-start">${S.presetFaces.map((f,i)=>`<div class="presetcube">${cubeHTML({kind:'res',face:f},{cls:'click hintglow'+(S.presetFlip===i?' flipanim':''),attrs:`data-a="presetflip" data-i="${i}"`})}<span>${f==='V'?'All cards':'No cards'}</span></div>`).join('')}${blanks}</div></div>`;
+}
+function trayHTML(){
+  if(S.phase==='preset') return presetTrayHTML();
+  const cubes=inLoc('res');
+  const canPick=S.phase==='play'&&!aiNeeded();
+  const goalPick=S.phase==='goal';
+  const usedInGoal=new Set(S.gd.slots.map(s=>s.id));
+  return `<div class="tray ${S.justRolled?'rolling':''} ${canPick&&S.sel==null?'pulse':''}"><h3>Resources <span class="muted tiny">${cubes.length} cube${cubes.length===1?'':'s'}</span></h3>
+  <div class="cubes">${cubes.length?cubes.map((c,i)=>{
+    let cls='',attrs=`style="animation-delay:${i*25}ms"`;
+    if(canPick){cls='click'+(S.sel===c.id?' picked':'');attrs+=` data-a="sel" data-id="${c.id}"`;}
+    if(goalPick&&c.kind==='digit'){cls='click'+(usedInGoal.has(c.id)?' picked':'');attrs+=` data-a="digit" data-id="${c.id}"`;}
+    if(goalPick&&c.kind!=='digit') cls='dim';
+    return cubeHTML(c,{cls,attrs});}).join(''):'<span class="muted">Empty</span>'}</div></div>`;
+}
+function varStripHTML(){
+  if(!S.vars||!S.vars.length) return '';
+  return `<div class="varstrip"><b>Variations:</b>${S.vars.map(v=>`<span class="varchip" data-tip="1" title="${esc(VARS[v.key].name+': '+VARS[v.key].desc)}">${esc(VARS[v.key].name)}${varParamText(v)?` <i>${esc(varParamText(v))}</i>`:''}</span>`).join('')}</div>`;
+}
+function boardHTML(){
+  return `${varStripHTML()}${trayHTML()}<div class="top">${universeHTML()}</div>
+  <div class="mat">${zoneHTML('req','Must be used in every Solution')}${zoneHTML('perm','May be used')}${zoneHTML('forb','May not be used')}</div>`;
+}
+function logIsOpen(){return UI.logOpen!=null?UI.logOpen:window.innerWidth>900;}
+function logHTML(){
+  const open=logIsOpen();
+  const head=`<button class="hinthead" data-a="logtoggle" style="font-size:16px">Shake ${G.shakeNo} Log <span class="muted tiny" style="font-family:Nunito,system-ui,sans-serif">${S.log.length} entr${S.log.length===1?'y':'ies'}</span><span style="margin-left:auto">${open?'▾':'▸'}</span></button>`;
+  if(!open) return `<div class="panel">${head}</div>`;
+  return `<div class="panel">${head}<ol class="log" style="margin-top:8px">${S.log.map(l=>`<li>${l}</li>`).join('')}</ol>
+  <div class="legend"><span>${cubeHTML({kind:'op',face:'∪'},{small:true})} Operation</span><span>${cubeHTML({kind:'res',face:'V'},{small:true})} Restriction</span><span>${cubeHTML({kind:'digit',face:3},{small:true})} Digit</span></div></div>`;
+}
+
+/* ---------- Action panel per phase ---------- */
+function actionHTML(){
+  const ph=S.phase;
+  if(aiNeeded()) return `<div class="panel action"><h2>Thinking</h2><p class="thinking">${esc(S.aiMsg||'Thinking')}<span class="dots"><i>.</i><i>.</i><i>.</i></span></p><p class="tiny muted">Level: ${{easy:'Easy',medium:'Medium',hard:'Hard'}[G.aiLevel]}</p></div>`;
+  if(ph==='preset'){
+    const f=S.presetFaces,v=f.filter(x=>x==='V').length,l=3-v,ok=v>0&&l>0;
+    const ex=v===2
+      ?'With <b>2 V</b> and <b>1 Λ</b> you can write things like <b>V − R</b> (all cards without red) or <b>V ∩ B</b> (just the blue cards).'
+      :v===1?'With <b>1 V</b> and <b>2 Λ</b> you can write things like <b>V − R</b> (all cards without red), <b>Λ ∪ B</b> (just the blue cards) or <b>Λ ∩ R</b> (no cards at all).':'';
+    return `<div class="panel action"><h2>Set the Restriction Cubes</h2>
+    <p>Tap the glowing blue cubes in <b>Resources</b> to flip each one between <b>V</b> (Universe: all cards) and <b>Λ</b> (Empty set: no cards). Use <b>2 V + 1 Λ</b> or <b>1 V + 2 Λ</b>.</p>
+    <div class="row"><span class="chip">${v} Universe · ${l} Empty Set</span>${ok?'<span class="good">✓ Ready</span>':'<span class="bad">You need at least one of each.</span>'}</div>
+    ${ex?`<div class="note" style="margin-top:10px">💡 ${ex}</div>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn primary ${ok?'pulse':''}" data-a="presetroll" ${ok?'':'disabled'}>🎲 Roll the Other 15 Cubes</button></div></div>`;
+  }
+  if(ph==='roll') return `<div class="panel action"><h2>Roll the Cubes</h2><p>Roll all ${G.div==='elem'?'15':'18'} cubes. The faces that land up become the Resources.</p>
+    <button class="btn primary pulse" data-a="roll">🎲 Roll the Cubes</button></div>`;
+  if(ph==='deal') return dealHTML();
+  if(ph==='vars') return varsHTML();
+  if(ph==='goal') return goalSetHTML();
+  if(ph==='play') return playHTML();
+  if(ph==='lastcube') return lastCubeHTML();
+  if(ph==='third') return thirdHTML();
+  if(ph==='write') return editorHTML();
+  if(ph==='results') return resultsHTML();
+  return '';
+}
+function varsHTML(){
+  const p=varPicker(),vd=S.vd,chosen=new Set(S.vars.map(v=>v.key));
+  const mine=S.varOrder.filter(x=>x===p).length,done=S.vars.filter(v=>v.by===p).length;
+  const avail=VARLIST[G.div].filter(k=>!chosen.has(k));
+  const disabled=k=>k==='wild'&&!inLoc('res').some(wildEligible)?'No cube in Resources can be wild.':null;
+  const list=`<div class="vargrid">${avail.map(k=>{const dis=disabled(k);return `<button class="varbtn ${vd.key===k?'sel':''}" data-a="vdkey0" data-v="${k}" ${dis?'disabled':''} title="${esc(dis||VARS[k].desc)}"><b>${esc(VARS[k].name)}</b><span>${esc(VARS[k].desc)}</span></button>`;}).join('')}</div>`;
+  let param='';
+  if(vd.key==='req'){
+    const faces=[...new Set(inLoc('res').filter(c=>c.kind!=='digit').map(c=>c.face))];
+    param=`<p><b>Which symbol must every Solution use?</b> (from Resources)</p><div class="row">${faces.map(f=>cubeHTML({kind:kindOfSym(f),face:f},{cls:'click'+(vd.sym===f?' picked':''),attrs:`data-a="vdsym" data-v="${f}"`})).join('')}</div>`;
+  }else if(vd.key==='wild'){
+    param=`<p><b>Which cube in Resources will be wild?</b></p><div class="row">${inLoc('res').filter(wildEligible).map(c=>cubeHTML(c,{cls:'click'+(vd.cubeId===c.id?' picked':''),attrs:`data-a="vdcube" data-id="${c.id}"`})).join('')}</div>`;
+  }else if(vd.key==='card'){
+    param=`<p><b>Pick a card</b>, then choose whether it must be in, or must stay out of, every Set-Name.</p>
+      <div class="cards">${S.universe.map((t,k)=>cardHTML(t,'pickable '+(vd.k===k?'picked':''),`data-a="vdcard" data-k="${k}"`)).join('')}</div>
+      <div class="row" style="margin-top:8px"><button class="btn small ${vd.mode!=='forb'?'sel':''}" data-a="vdmode" data-v="req">Required Card</button><button class="btn small ${vd.mode==='forb'?'sel':''}" data-a="vdmode" data-v="forb">Forbidden Card</button></div>`;
+  }else if(vd.key==='dbl'){
+    const e=vd.expr||[];let prev='';
+    try{if(e.length){const m=[...parseSide(toParse(e),hasVar('symdiff'))][0]&S.uMask;prev=`<div class="cards" style="margin-top:6px">${S.universe.map(t=>cardHTML(t,'sm '+(((m>>t)&1)?'in':''))).join('')}</div><p class="tiny muted" style="margin:2px 0 0">Gold cards would count double.</p>`;}}catch(err){}
+    param=`<p><b>Name the set of cards that count double</b> (at most 4 symbols; not empty, not the whole Universe).</p>
+      <div class="line active" style="cursor:default"><div class="toks">${e.length?e.map(t=>t.p?`<span class="paren">${t.p}</span>`:cubeHTML({kind:kindOfSym(t.f),face:t.f},{small:true})).join(''):'<span class="muted tiny">Tap symbols below…</span>'}</div></div>
+      <div class="row">${['B','R','G','Y','V','Λ','∪','∩','−','′'].map(f=>cubeHTML({kind:kindOfSym(f),face:f},{small:true,cls:'click',attrs:`data-a="vdexpr" data-v="${f}"`})).join('')}
+      <button class="keybtn" data-a="vdexpr" data-v="(">(</button><button class="keybtn" data-a="vdexpr" data-v=")">)</button><button class="btn small" data-a="vdback">⌫</button></div>${prev}`;
+  }
+  const err=vd.key?vdCheck():null;
+  return `<div class="panel action"><h2>Choose a Variation</h2>
+    <p class="tiny muted" style="margin-top:0">A special rule for this shake only.${mine>1?` You pick ${mine} — this is your ${['first','second','third'][done]}.`:''}</p>
+    ${list}${param?`<div class="note" style="margin-top:10px;background:#fff">${param}</div>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn primary ${vd.key&&!err?'pulse':''}" data-a="vdconfirm" ${!vd.key||err?'disabled':''}>Choose This Variation ✓</button>${vd.key&&err?`<span class="tiny bad">${esc(err)}</span>`:''}</div></div>`;
+}
+function dealHTML(){
+  const d=DIV[G.div],n=S.universe.length,left=S.deck?S.deck.length:16;
+  return `<div class="panel action"><h2>Deal the Universe</h2>
+    <p>Deal from the shuffled deck one card at a time and stop whenever you like between <b>${d.min}</b> and <b>${d.max}</b> cards (${d.name}).</p>
+    <p class="tiny muted" style="margin-top:-4px">Tip: the blank card and the all-colors card make Solutions easier to write — you might keep dealing until one turns up.</p>
+    <div class="row">
+      <button class="btn primary ${n<d.min?'pulse':''}" data-a="dealone" ${n>=d.max?'disabled':''}>🂠 Deal One Card</button>
+      <button class="btn" data-a="dealquick" title="Deal a random number of cards (${d.min}–${d.max}) in one go">Deal at Random</button>
+      ${n?`<button class="btn small ghost" data-a="dealreset">Start Over</button>`:''}
+    </div>
+    <p class="tiny" style="margin:8px 0 0">${left} left in the deck${n<d.min?` · deal at least ${d.min-n} more`:n>=d.max?' · that’s the most you can deal':''}</p>
+    ${n>=d.min?`<div class="row" style="margin-top:12px"><button class="btn primary pulse" data-a="univset"><span>Set Universe ✓</span><small class="say">say “Universe Set!”</small></button></div>`:''}
+  </div>`;
+}
+function goalSetHTML(){
+  const v=goalValue(),n=S.universe.length;
+  let err='';
+  if(v!=null){if(v<0) err='The Goal can’t be negative.';else if(v>n) err=`The Goal can’t be more than the number of cards in the Universe (${n}).`;}
+  const allFilled=S.gd.slots.every(s=>s.id!=null);
+  const used=new Set(S.gd.slots.map(x=>x.id)),free=S.gd.slots.some(x=>x.id==null);
+  const digits=S.cubes.filter(c=>c.kind==='digit'&&c.loc==='res');
+  return `<div class="panel action"><h2>Set the Goal</h2>
+    <p class="gstep">1 · Pick a Shape</p>
+    <div class="shapes">${SHAPE_ORDER.map(k=>`<button class="shapebtn ${S.gd.shape===k?'sel':''}" data-a="shape" data-v="${k}">${miniShape(k)}<span class="shapemath">${SHAPES[k].text}</span></button>`).join('')}</div>
+    <p class="gstep">2 · Tap Your Digit Cubes</p>
+    <div class="row" style="gap:8px">${digits.map(c=>cubeHTML(c,{cls:'click'+(used.has(c.id)?' usedd':(free?' pulse':'')),attrs:`data-a="digit" data-id="${c.id}"`})).join('')}
+      <span class="tiny muted">${used.size&&[...used].some(x=>x!=null)?'Tap a used cube again to take it back.':''}</span></div>
+    <div class="narrowonly" style="margin-top:12px"><div class="goalbox building">${goalBuilderHTML()}</div></div>
+    <p class="tiny muted wideonly" style="margin:10px 0 0">Your Goal builds in the <b>Goal</b> box at the top right — tap a placed cube there to flip it upside down (negative).</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary ${allFilled&&!err?'pulse':''}" data-a="goalset" ${!allFilled||err?'disabled':''}><span>Set Goal ✓</span><small class="say">say “Goal!”</small></button>
+      <button class="btn small" data-a="goalclear">Clear</button>
+      ${err?`<span class="err">${err}</span>`:allFilled?`<span class="good">Goal = ${v}</span>`:`<span class="tiny muted">Fill every spot in the shape first.</span>`}
+    </div>
+    <p class="muted tiny">Side by side = add · stacked = multiply · upside down = negative. Goal must be 0–${n}. Digit cubes you don’t use go to Forbidden.</p></div>`;
+}
+function chalHelpBtn(){return `<button class="btn small ghost" data-a="chalhelp" title="What do Now and Impossible mean?" style="padding:2px 8px">ⓘ</button>`;}
+function chalHelp(){return UI.chalHelp?`<p class="tiny muted" style="margin:4px 0"><b>Now:</b> a Solution can be written using the mat plus at most 1 more cube from Resources. <b>Impossible:</b> no Solution can be written, even with every cube left.</p>`:'';}
+function challengeRows(){
+  const others=G.players.map((_,i)=>i).filter(i=>i!==S.lastMover);
+  return `<div class="chal">${others.map(i=>{
+    const nb=S.phase==='lastcube'?'Only Impossible is allowed now.':nowBlock(i),ib=impBlock(i);
+    return `<b>${P(i)}</b><button class="btn small warn" data-a="chal" data-tip="1" data-t="now" data-p="${i}" ${nb?'disabled':''} title="${esc(nb||'Claim a Solution can be written now, using at most one more cube from Resources.')}">Now!</button>
+    <button class="btn small warn" data-a="chal" data-tip="1" data-t="impossible" data-p="${i}" ${ib?'disabled':''} title="${esc(ib||'Claim no Solution can be written, even using every cube left in Resources.')}">Impossible!</button>`;}).join('')}</div>`;
+}
+function playHTML(){
+  const sel=S.sel!=null?cubeById(S.sel):null;
+  let mv;
+  if(sel){
+    mv=`<div class="row">${sel.loc==='perm'?'Shift':'Move'} ${cubeHTML(sel,{small:true})} to:
+      ${(sel.loc==='perm'?['req','forb']:['req','perm','forb']).map(d=>{const b=moveBlock(sel,d);return `<button class="btn ${b?'':'primary pulse'}" data-a="move" data-dest="${d}" ${b?'disabled':''} title="${esc(b||'')}">${LOCNAME[d]}</button>`;}).join('')}
+      <button class="btn small ghost" data-a="sel" data-id="${sel.id}">Cancel</button></div>
+      ${['forb'].map(d=>moveBlock(sel,d)).filter(Boolean).map(b=>`<p class="tiny muted">${b}</p>`).join('')}`;
+  }else mv=`<p style="margin-top:0">Tap a cube in <b>Resources</b>, then choose where it goes.${hasVar('shift')&&inLoc('perm').length?' <span class="tiny muted">(Shift from Permitted: you may instead tap a cube in Permitted to move it to Required or Forbidden.)</span>':''}</p>`;
+  return `<div class="panel action"><h2>Move a Cube or Challenge</h2>${mv}
+    <hr style="border:none;border-top:1.5px solid var(--line);margin:10px 0">
+    <div class="row" style="gap:6px"><h3 style="margin:0">Challenge ${P(S.lastMover)}’s ${S.lastWasGoal?'Goal':'Last Move'}</h3>${chalHelpBtn()}</div>
+    ${chalHelp()}${challengeRows()}</div>`;
+}
+function lastCubeHTML(){
+  return `<div class="panel action"><h2>Last Cube Played</h2>
+    <p>Any player except ${P(S.lastMover)} may challenge <b>Impossible</b>. If nobody does, everyone writes a Solution.</p>
+    ${challengeRows()}
+    <div class="row" style="margin-top:12px"><button class="btn primary" data-a="nochal">No Challenge — Everyone Writes</button></div></div>`;
+}
+function thirdHTML(){
+  const ch=S.challenge,t=ch.third;
+  const writerSide=ch.type==='now'?`agree with ${P(ch.challenger)} that a Solution exists now`:`agree with ${P(ch.mover)} that a Solution exists`;
+  return `<div class="panel action"><h2>You’re the Third Player</h2>
+    <p>${P(ch.writer)} must write a Solution. Do you also want to write one (you ${writerSide})?</p>
+    <div class="row"><button class="btn primary" data-a="third" data-v="1">Yes, I’ll Write One</button><button class="btn" data-a="third" data-v="0">No — I Side with ${P(ch.type==='now'?ch.mover:ch.challenger)}</button></div>
+    <p class="tiny muted">Third player scores 4 if on the correct side, 2 if not.</p></div>`;
+}
+
+/* ---------- Solution editor ---------- */
+function writerAllowance(){return S.challenge.allowance;}
+const DP=()=>S.draft.parts[S.draft.cur];
+function draftIds(){const s=new Set(),d=DP();[...d.restr,d.set].forEach(l=>l.forEach(t=>{if(t.id!=null)s.add(t.id);}));return s;}
+function activeLine(){const d=DP();return d.active==='set'?d.set:d.restr[d.active];}
+function meaningOf(t){return t.id===S.wildId&&S.wildId!=null?(S.draft.wildMeaning||cubeById(t.id).face):t.f;}
+function tokCubeBlock(c){
+  const line=activeLine(),d=DP();
+  const isOp=OPSYM.includes(c.id===S.wildId?(S.draft.wildMeaning||c.face):c.face);
+  if(line.some(t=>t.id===c.id)&&!(hasVar('multops')&&isOp)) return 'Already used in this line.';
+  const f=c.id===S.wildId?(S.draft.wildMeaning||c.face):c.face;
+  if(d.active==='set'&&(f==='⊂'||f==='=')) return '⊂ and = can only go in a Restriction.';
+  if(c.loc==='res'){
+    const a=writerAllowance(),used=[...draftIds()].filter(id=>cubeById(id).loc==='res');
+    if(a===0) return 'No Resources cubes may be used.';
+    if(!used.includes(c.id)&&used.length>=a) return 'You may use only one cube from Resources.';
+  }
+  return null;
+}
+function tokenHTML(t,i,active){
+  if(t.p) return `<span class="paren">${t.p}</span>`;
+  const c=cubeById(t.id),f=meaningOf(t),alt=f!==c.face;
+  const flippable=active&&c.id!==S.wildId&&allowedMeanings(c).length>1;
+  return cubeHTML({kind:kindOfSym(f),face:f,id:c.id,loc:c.loc,wildMark:c.id===S.wildId},{small:true,cls:(alt?'altmean ':'')+(flippable?'click':''),
+    note:alt?`this ${c.face} cube is being used as ${f}`:'',attrs:flippable?`data-a="tokflip" data-i="${i}"`:''});
+}
+function lineHTML(line,label,key,removable){
+  const active=String(DP().active)===String(key);
+  return `<div class="line ${active?'active':''}" data-a="activate" data-k="${key}"><div class="lab"><span>${label}${active?' — typing here':''}</span>${removable?`<button class="btn small ghost" data-a="rmline" data-k="${key}" title="Remove">✕</button>`:''}</div>
+  <div class="toks">${line.length?line.map((t,i)=>tokenHTML(t,i,active)).join(''):'<span class="muted tiny">Tap cubes below…</span>'}</div></div>`;
+}
+function varRemindersHTML(){
+  const keys=['req','wild','ui','vl','twoops','multops','nonull','abs','dbl','card','blank','symdiff','two'].filter(hasVar);
+  if(!keys.length) return '';
+  return `<div class="note" style="margin-bottom:10px"><b>Variations This Shake:</b><ul style="margin:4px 0 0;padding-left:18px">${keys.map(k=>{const v=getVar(k);return `<li><b>${esc(VARS[k].name)}</b>${varParamText(v)?' ('+esc(varParamText(v))+')':''}: ${esc(VARS[k].desc)}</li>`;}).join('')}</ul></div>`;
+}
+function editorHTML(){
+  if(NET.on){
+    const me=NET.me,waiting=S.writers.filter(i=>!(S.submitted&&S.submitted[i])&&i!==me);
+    if(!S.writers.includes(me)) return `<div class="panel action"><h2>Waiting for Solutions</h2><p>${S.writers.map(P).join(' and ')} ${S.writers.length>1?'are':'is'} writing a Solution.</p></div>`;
+    if((S.submitted&&S.submitted[me])||NET.sentSol) return `<div class="panel action"><h2>Solution Sent ✓</h2><p>${waiting.length?`Waiting for ${waiting.map(P).join(' and ')} to finish…`:'Checking Solutions…'}</p></div>`;
+    if(!S.draft) S.draft=newDraft();
+  }
+  const p=NET.on?NET.me:S.writers[S.wi],a=writerAllowance(),dr=S.draft,d=DP();
+  const restrOK=DIV[G.div].restr;
+  const ids=draftIds();
+  const group=(loc,title,sub)=>{
+    const cs=inLoc(loc).filter(c=>c.kind!=='digit');
+    if(!cs.length) return '';
+    return `<h4>${title} <span style="text-transform:none;letter-spacing:0;font-weight:600">${sub}</span></h4><div class="cubes">${cs.map(c=>{
+      const b=tokCubeBlock(c);
+      const ring=loc==='req'&&!ids.has(c.id)?' req-ring':'';
+      return cubeHTML(c,{cls:(b?'dim':'click')+ring,note:b||'',attrs:b?'':`data-a="tok" data-id="${c.id}"`});}).join('')}</div>`;
+  };
+  const allowTxt=a===0?'no cubes':a===1?'at most one cube':'any cubes';
+  const reqCubes=inLoc('req');
+  const missing=reqCubes.filter(c=>!ids.has(c.id));
+  const goals=goalsNow();
+  const wc=hasVar('wild')&&S.wildId!=null?cubeById(S.wildId):null;
+  const wildRow=wc&&wc.loc!=='forb'?`<div class="row" style="margin:4px 0 10px;gap:6px"><b class="tiny">★ Wild Cube (${wc.face}) Stands For:</b>${allowedMeanings(wc).map(f=>`<button class="btn small ${(dr.wildMeaning||wc.face)===f?'sel':''}" data-a="wildmean" data-v="${f}">${f}</button>`).join('')}</div>`:'';
+  const blankRow=hasVar('blank')&&S.universe.includes(0)?`<div class="row" style="margin:4px 0 10px;gap:6px"><b class="tiny">Blank Card Colors:</b>${COLORS.map(c=>`<button class="btn small ${(dr.blank||0)&CBIT[c]?'sel':''}" data-a="blankcol" data-v="${c}">${CNAME[c]}</button>`).join('')}<span class="tiny muted">${dr.blank?'':'(none — it stays blank)'}</span></div>`:'';
+  const tabs=dr.parts.length>1?`<div class="row" style="margin-bottom:8px">${dr.parts.map((x,i)=>`<button class="btn small ${dr.cur===i?'sel':''}" data-a="parttab" data-v="${i}">Solution ${i+1}${x.set.length?' ✓':''}</button>`).join('')}<span class="tiny muted">The second must name at least one card the first doesn’t.</span></div>`:'';
+  const eff=effUniverse(dr.blank);
+  const allSet=dr.parts.every(x=>x.set.length);
+  const flipHint=(hasVar('ui')||hasVar('vl'))?'<p class="tiny muted" style="margin:-4px 0 8px">Tap a ∪/∩'+(hasVar('vl')?' or V/Λ':'')+' cube in your line to switch what it stands for.</p>':'';
+  return `<div class="panel action"><h2>Write Your Solution${dr.parts.length>1?'s':''}</h2>
+    <p class="tiny">Use <b>all</b> Required cubes, any Permitted cubes, and <b>${allowTxt}</b> from Resources. Write only the Restriction${restrOK?'(s)':''} and Set-Name — not “= Goal”.</p>
+    ${(()=>{const ev=chartEval(d,{wildMeaning:dr.wildMeaning,blank:dr.blank});return `<div class="edref"><div><span class="muted tiny"><b>Card Chart</b> — updates as you write${dr.parts.length>1?` (Solution ${dr.cur+1})`:''}</span>${chartGridHTML(ev,true)}${chartCountHTML(ev,goals)}</div>
+      <div class="edgoal"><span class="tiny">Goal</span><b>${goals.join('/')}</b></div></div>`;})()}
+    ${varRemindersHTML()}${wildRow}${blankRow}${tabs}
+    ${d.restr.map((l,i)=>lineHTML(l,'Restriction '+(d.restr.length>1?i+1:''),i,true)).join('')}
+    ${restrOK?`<button class="btn small" data-a="addrestr" style="margin-bottom:8px">+ Add a Restriction</button>`:''}
+    ${lineHTML(d.set,'Set-Name','set',false)}${flipHint}
+    <div class="pal">
+      ${group('req','Required','(must use)')}
+      ${group('perm','Permitted','(may use)')}
+      ${a>0?group('res','Resources',a===1?'(you may use one)':'(you may use any)'):''}
+      <h4>Edit</h4>
+      <div class="row"><button class="keybtn" data-a="paren" data-v="(">(</button><button class="keybtn" data-a="paren" data-v=")">)</button>
+      <button class="btn small" data-a="back">⌫ Undo</button><button class="btn small" data-a="clearline">Clear Line</button></div>
+    </div>
+    ${reqCubes.length?`<p class="tiny" style="margin-top:10px">${missing.length?`<span class="bad">Still need:</span> ${missing.map(c=>cubeHTML(c,{small:true})).join(' ')}`:'<span class="good">✓ All Required cubes used</span>'}</p>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn primary ${allSet?'pulse':''}" data-a="submit" ${!allSet?'disabled':''}>Submit Solution${dr.parts.length>1?'s':''}</button><button class="btn small" data-a="giveup">I Can’t Write One</button></div>
+  </div>`;
+}
+
+/* ---------- Card chart ---------- */
+const CH_COLS=[[0,'–'],[1,'B'],[3,'BR'],[2,'R']];
+const CH_ROWS=[[0,'–'],[4,'G'],[12,'GY'],[8,'Y']];
+function hdrHTML(lbl){return lbl==='–'?'<span class="chnone">none</span>':lbl.split('').map(c=>`<span class="chdot c${c}">${c}</span>`).join('');}
+/* evaluate a (possibly unfinished) Solution for the chart */
+function chartEval(part,sh){
+  const eff=effUniverse(sh.blank),U=eff.reduce((m,t)=>m|(1<<t),0),W=weightsFor(eff),sd=hasVar('symdiff');
+  const out={eff,W,pass:U,set:null,count:null,note:''};
+  let restrErr=false;
+  for(const l of part.restr.filter(l=>l.length)){
+    try{const ms=new Set([...restrictionMasks(toParse(resolveLine(l,sh.wildMeaning)),sd)].map(m=>m&U));if(ms.size>1){out.note='A Restriction is ambiguous — add parentheses.';restrErr=true;}else out.pass&=[...ms][0];}
+    catch(e){restrErr=true;}
+  }
+  if(!part.set.length){out.note=out.note||'Start a Set-Name to see the cards it names.';return out;}
+  try{
+    const sets=[...parseSide(toParse(resolveLine(part.set,sh.wildMeaning)),sd)].map(m=>m&out.pass&U);
+    const counts=new Set(sets.map(m=>cntW(m,W)));
+    if(counts.size>1){out.note='Ambiguous — different groupings name different cards. Add parentheses.';return out;}
+    out.set=sets[0];out.count=cntW(sets[0],W);
+  }catch(e){out.note='Keep going — the Set-Name isn’t finished yet.';}
+  if(restrErr&&!out.note) out.note='A Restriction isn’t finished yet, so it isn’t shown.';
+  return out;
+}
+function chartGridHTML(ev,compact){
+  const {W,pass,set}=ev;
+  let h=`<div class="chart ${compact?'compact':''}"><div class="chcell chcorner"></div>${CH_COLS.map(([,l])=>`<div class="chcell chhead">${hdrHTML(l)}</div>`).join('')}`;
+  for(const [rb,rl] of CH_ROWS){
+    h+=`<div class="chcell chhead">${hdrHTML(rl)}</div>`;
+    for(const [cb] of CH_COLS){
+      const t=cb|rb,w=W[t],inU=w>0,removed=inU&&!((pass>>t)&1),named=inU&&!removed&&set!=null&&((set>>t)&1);
+      const dots=COLORS.map(c=>`<i class="${t&CBIT[c]?'c'+c:'e'}"></i>`).join('');
+      const title=(COLORS.filter(c=>t&CBIT[c]).map(c=>CNAME[c]).join(' + ')||'Blank')+' card'+(inU?(removed?' — removed by the Restriction':named?' — named':''):' — not in the Universe');
+      h+=`<div class="chcell chcard ${inU?'':'nd'} ${removed?'rm':''} ${named?'nm':''}" title="${esc(title)}"><div class="chdots">${dots}</div>${w>1?`<b class="chx">×${w}</b>`:''}</div>`;
+    }
+  }
+  return h+'</div>';
+}
+function chartCountHTML(ev,goals){
+  if(ev.count==null) return `<p class="tiny muted" style="margin:6px 0 0">${ev.note}</p>`;
+  const hit=goals.includes(ev.count);
+  return `<p class="tiny" style="margin:6px 0 0">${hasVar('dbl')?'Counts as':'Names'} <b>${ev.count}</b> card${ev.count===1?'':'s'}${goals.length?` · Goal <b>${goals.join(' or ')}</b> ${hit?'<span class="good">✓ match</span>':''}`:''}${ev.note?` <span class="muted">· ${ev.note}</span>`:''}</p>`;
+}
+function chartPanelHTML(){
+  if(!S.universe.length||S.phase==='write'||S.phase==='deal') return '';
+  const ev=chartEval({restr:[],set:S.scratch},{});
+  const keys=['B','R','G','Y','V','Λ','∪','∩','−','′'];
+  return `<div class="panel chartpanel"><h3>Card Chart</h3>
+    <p class="tiny muted" style="margin:-4px 0 8px">Each square is one card: its column gives Blue/Red, its row gives Green/Yellow. Faded squares weren’t dealt.</p>
+    ${chartGridHTML(ev,false)}
+    <div style="margin-top:10px"><b class="tiny">Try a Set:</b>
+      <div class="line active" style="cursor:default;min-height:44px;margin:4px 0 6px"><div class="toks">${S.scratch.length?S.scratch.map(t=>t.p?`<span class="paren">${t.p}</span>`:cubeHTML({kind:kindOfSym(t.f),face:t.f},{small:true})).join(''):'<span class="muted tiny">Tap symbols to see which cards they name…</span>'}</div></div>
+      <div class="row" style="gap:4px">${keys.map(f=>cubeHTML({kind:kindOfSym(f),face:f},{small:true,cls:'click',attrs:`data-a="scr" data-v="${f}"`})).join('')}
+      <button class="keybtn sm" data-a="scr" data-v="(">(</button><button class="keybtn sm" data-a="scr" data-v=")">)</button>
+      <button class="btn small" data-a="scrback">⌫</button><button class="btn small" data-a="scrclear">Clear</button></div>
+      ${S.scratch.length?chartCountHTML(ev,S.goal?goalsNow():[]):''}
+    </div></div>`;
+}
+
+/* ---------- Results ---------- */
+function partText(pt,wm){
+  const r=pt.restr.filter(l=>l.length).map(l=>resolveLine(l,wm));
+  return `${r.map(l=>`<div class="soltext"><span class="muted tiny">Restriction: </span>${esc(lineText(l))}</div>`).join('')}<div class="soltext"><span class="muted tiny">Set-Name: </span>${esc(lineText(resolveLine(pt.set,wm)))}</div>`;
+}
+function shNotes(sh){
+  const n=[];
+  if(hasVar('wild')&&S.wildId!=null&&sh.wildMeaning&&sh.wildMeaning!==cubeById(S.wildId).face) n.push(`★ wild cube stands for ${sh.wildMeaning}`);
+  if(hasVar('blank')&&S.universe.includes(0)) n.push(`blank card: ${sh.blank?COLORS.filter(c=>sh.blank&CBIT[c]).map(c=>CNAME[c]).join(' + '):'no colors'}`);
+  return n.length?`<p class="tiny muted" style="margin:2px 0 0">${n.join(' · ')}</p>`:'';
+}
+function resultCards(r){
+  if(r.pass==null) return '';
+  return `<div class="cards" style="margin-top:6px">${S.universe.map((t,k)=>{const et=r.eff?r.eff[k]:t,b=1<<et;const cls=!(r.pass&b)?'out':(r.setMask!=null&&(r.setMask&b))?'in':'';return cardHTML(et,'sm '+cls+' '+cardBadgeCls(t,k),cardBadgeAttr(t,k));}).join('')}</div>`;
+}
+function solHTML(sol,res){
+  if(!sol||sol.gaveUp) return '<span class="muted">(no solution)</span>';
+  const sh={wildMeaning:sol.wildMeaning,blank:sol.blank};
+  return sol.parts.map((pt,i)=>`${sol.parts.length>1?`<p class="tiny" style="margin:8px 0 0"><b>Solution ${i+1}</b>${res&&res.parts[i]?` — <span class="${res.parts[i].ok?'good':'bad'}">${res.parts[i].ok?'✓':'✗'}</span>`:''}</p>`:''}${partText(pt,sh.wildMeaning)}${res&&res.parts[i]?resultCards(res.parts[i]):''}`).join('')+shNotes(sh);
+}
+function exampleHTML(ex){
+  const one=(e,label)=>`${label?`<p class="tiny" style="margin:6px 0 0"><b>${label}</b></p>`:''}${partText(e.part,e.sh.wildMeaning)}${shNotes(e.sh)}${resultCards(e.r)}`;
+  return one(ex.first,ex.second!==undefined?'Solution 1':'')+(ex.second?one(ex.second,'Solution 2'):(ex.second===null?'<p class="tiny muted">(No second Solution naming a new card was found.)</p>':''));
+}
+function roleOf(p){
+  const ch=S.challenge;
+  if(ch.type==='none') return '';
+  if(p===ch.challenger) return 'Challenger';
+  if(p===ch.mover) return ch.againstGoal?'Goal-Setter (Mover)':'Mover';
+  return 'Third Player';
+}
+function resultsHTML(){
+  const {res,pts}=S.results,ch=S.challenge;
+  let head='';
+  if(ch.type==='none') head=`<p>No challenge — every player wrote a Solution. Correct = 4 points, incorrect = 2.</p>`;
+  else{
+    const wOk=res[ch.writer].ok;
+    head=`<p><b>${P(ch.challenger)}</b> challenged <b>${ch.type==='now'?'Now':'Impossible'}</b>. ${P(ch.writer)} had to write a Solution${ch.type==='now'?' using at most one Resources cube':' using any cubes'} — and it was <b class="${wOk?'good':'bad'}">${wOk?'correct':'not correct'}</b>.
+    ${ch.type==='now'?(wOk?`${P(ch.challenger)} wins the challenge.`:`${P(ch.mover)} wins the challenge.`):(wOk?`${P(ch.mover)} wins the challenge.`:`${P(ch.challenger)} wins the challenge.`)}</p>`;
+  }
+  const cards=S.writers.map(p=>{
+    const r=res[p];
+    return `<div class="res ${r.ok?'ok':'no'}"><div class="row" style="justify-content:space-between"><b>${P(p)} ${roleOf(p)?`<span class="muted tiny">· ${roleOf(p)}</span>`:''}</b><span class="${r.ok?'good':'bad'}">${r.ok?'✓ Correct':'✗ Not Correct'}</span></div>
+      ${solHTML(S.sols[p],r)}<p class="tiny" style="margin:6px 0 0">${esc(r.reason)}</p>
+      ${r.parts&&r.parts.some(x=>x.pass!=null)?`<p class="tiny muted" style="margin:4px 0 0">Gold = named by the Set-Name · crossed out = removed by a Restriction</p>`:''}</div>`;
+  }).join('');
+  let solver='';
+  if(S.solver==='pending') solver=`<p class="muted">Looking for an example solution…</p>`;
+  else if(S.solver&&S.solver.found) solver=`<p class="tiny muted" style="margin-bottom:4px">${ch.type==='none'?'Using the cubes on the mat':ch.type==='now'?'Using the mat plus at most one Resources cube':'Using the mat plus any Resources cubes'}, one solution is:</p>${exampleHTML(S.solver)}`;
+  else if(S.solver) solver=`<p class="tiny">The computer couldn’t find a solution with these cubes${S.solver.timedOut?' (it ran out of search time — one may still exist)':' (it searches Set-Names up to 7 cubes and simple Restrictions)'}.</p>`;
+  const others=G.players.map((pl,i)=>`<tr><td>${esc(pl.name)}</td><td>${pts[i]!=null?'+'+pts[i]:'—'}</td><td><b>${pl.score}</b></td></tr>`).join('');
+  return `<div class="panel action"><h2>Shake ${G.shakeNo} Results</h2>${head}${cards}
+    <div class="panel" style="background:#f4f0ff;border-color:#d6cdf5"><h3>Computer Check</h3>${solver}</div>
+    <table class="pts"><tr><th>Player</th><th>This Shake</th><th>Total</th></tr>${others}</table>
+    <div class="row" style="margin-top:12px"><button class="btn primary pulse" data-a="nextshake">Next Shake → ${P(nxt(G.setter))} Sets the Goal</button><button class="btn" data-a="endmatch">End Match</button></div></div>`;
+}
+
+/* ---------- Setup ---------- */
+function nameRowHTML(i,field){
+  const st=UI.setup,n=st.vsAI?2:st.n,col=st.colors[i],init=(i===1&&st.vsAI)?'🤖':esc(((st.names[i]||'').trim()||'P')[0].toUpperCase());
+  const open=st.picker===i;
+  const takenBy=h=>{for(let j=0;j<n;j++) if(j!==i&&st.colors[j]===h) return j;return -1;};
+  const nameOf=j=>j===1&&st.vsAI?'the Computer':esc((st.names[j]||'').trim()||'Player '+(j+1));
+  return `<div class="namerow"><div class="row" style="flex-wrap:nowrap"><button class="colorchip ${open?'open':''}" style="background:${col}" data-a="colorchip" data-i="${i}" title="${esc(colorName(col))} — tap to change color" aria-label="Change color">${init}</button>${field}</div>
+    ${open?`<div class="cpop" role="listbox">${PALETTE.map(([nm,h])=>{const t=takenBy(h);return `<button class="cswatch ${h===col?'cur':''}" style="background:${h}" data-a="pickcolor" data-i="${i}" data-v="${h}" ${t>=0?'disabled':''} title="${esc(nm)}${t>=0?' — taken by '+nameOf(t):''}"><span>${nm}</span></button>`;}).join('')}</div>`:''}</div>`;
+}
+function setupHTML(){
+  const st=UI.setup;
+  const rolls=st.rolls;
+  const nm=i=>st.vsAI&&i===1?'🤖 Computer':st.online&&i===1?esc(NET.guest?NET.guest.name:'Player 2'):esc(st.names[i]||'Player '+(i+1));
+  const contenders=st.rolling||st.tied||[...Array(st.n).keys()];
+  let banner='';
+  if(!st.rolling&&rolls){
+    if(st.first!=null) banner=`<div class="robanner" style="background:${pc(st.first)}">🎉 ${nm(st.first)} Sets the First Goal!</div>`;
+    else banner=`<div class="robanner tie">🎲 Roll-Off! ${st.tied.map(nm).join(' and ')} tied — roll again!</div>`;
+  }
+  const rollArea=`<div class="rolloff">${[...Array(st.n).keys()].map(i=>{
+      const inPlay=contenders.includes(i),tumbling=st.rolling&&inPlay,face=tumbling?pick(DIGITS):(rolls&&rolls[i]!=null?rolls[i]:'?');
+      const cls=(tumbling?' tumble':'')+(!st.rolling&&st.first===i?' winner':'')+(!st.rolling&&rolls&&st.landed&&inPlay?' landed':'')+(rolls&&!inPlay&&!tumbling&&st.first==null?' out':'');
+      return `<div class="ro"><div class="cube k-digit rocube${cls}" style="--pc:${pc(i)}"><span class="sym">${face}</span></div><span style="color:${pc(i)}">${nm(i)}</span></div>`;}).join('')}</div>${banner}`;
+  const rollBtn=st.online&&!NET.connected?'<span class="tiny muted">The roll-off starts once the other player has joined.</span>':st.first!=null?''
+    :`<button class="btn primary ${st.rolling?'':'pulse'}" data-a="rollfirst" ${st.rolling?'disabled':''}>🎲 ${st.tied?'Roll-Off!':'Roll for First Player'}</button>`;
+  return `<div class="setup"><div class="panel">
+    <h2>New Game</h2>
+    ${st.online?`<div class="field"><label>Online Game</label>${netHostPanelHTML()}</div>`:`<div class="field"><label>Players</label><div class="row"><button class="btn ${st.vsAI?'sel':''}" data-a="setai">🤖 1 vs Computer</button>${[2,3].map(n=>`<button class="btn ${!st.vsAI&&st.n===n?'sel':''}" data-a="setn" data-v="${n}">${n} Players</button>`).join('')}</div>
+      <p class="tiny muted">${st.vsAI?'You play against the computer. It rolls, deals, sets Goals, moves cubes, challenges and writes Solutions on its own.':`Players share this screen and take turns. Seats go around to the left: Player 2 sits to the left of Player 1${st.n===3?', Player 3 to the right':''}.`}</p></div>`}
+    ${st.vsAI?`<div class="field"><label>Computer Level</label><div class="row">${[['easy','Easy'],['medium','Medium'],['hard','Hard']].map(([k,l])=>`<button class="btn small ${st.aiLevel===k?'sel':''}" data-a="setlevel" data-v="${k}">${l}</button>`).join('')}</div>
+      <p class="tiny muted">${{easy:'Easy: rarely challenges and sometimes misses a Solution.',medium:'Medium: usually spots challenges and writes good Solutions.',hard:'Hard: challenges whenever it can prove it’s right and always finds a Solution it knows exists.'}[st.aiLevel]}</p></div>`:''}
+    <div class="field"><label>${st.vsAI||st.online?'Your Name':'Names'}</label><div class="names">${[...Array(st.vsAI||st.online?1:st.n).keys()].map(i=>nameRowHTML(i,`<input type="text" maxlength="16" data-name="${i}" value="${esc(st.names[i])}">`)).join('')}${st.vsAI?nameRowHTML(1,'<span style="font-weight:800;padding:8px 0">🤖 Computer</span>'):''}${st.online?`<div class="row" style="flex-wrap:nowrap"><span class="colorchip" style="background:${NET.guest?NET.guest.color:'#d8cfbd'};display:grid;place-items:center">${NET.guest?esc((NET.guest.name||'?')[0].toUpperCase()):'?'}</span><span style="font-weight:800;padding:8px 0">${NET.guest?esc(NET.guest.name)+(NET.connected?'':' (reconnecting…)'):'<span class="muted">Waiting for a player to join…</span>'}</span></div>`:''}</div>
+      <p class="tiny muted" style="margin:6px 0 0">Tap a color circle to choose that player’s color.</p></div>
+    <div class="field"><label>Division</label><div class="row">${Object.entries(DIV).map(([k,d])=>`<button class="btn small ${st.div===k?'sel':''}" data-a="setdiv" data-v="${k}">${d.name}</button>`).join('')}</div>
+      <p class="tiny muted">${st.div==='elem'?'Elementary: 6–12 cards, no ⊂ / = Restrictions; the three restriction cubes are set to V and Λ before rolling.':`${DIV[st.div].name}: ${DIV[st.div].min}–${DIV[st.div].max} cards, Restrictions (⊂ and =) allowed.`}</p></div>
+    <div class="field"><label><input type="checkbox" data-in="learning" ${st.learning?'checked':''}> Learning Mode — show a 💡 Hints section during play</label>
+      <p class="tiny muted" style="margin:4px 0 0 24px">Hints can tell you whether a Solution exists, how many cubes it needs, which cubes, or the full answer. Turn this off for real matches.</p></div>
+    <div class="field"><label><input type="checkbox" data-in="variations" ${st.variations?'checked':''}> Variations — players choose special rules each Shake</label>
+      <p class="tiny muted" style="margin:4px 0 0 24px">${st.div==='sr'?(st.n===3?'Senior, 3 players: each player picks 2.':'Senior, 2 players: each player picks 3.'):(st.n===3?'3 players: each player picks 1.':'2 players: Player 1 (the Goal-setter) picks 1, the other player picks 2.')} ${VARLIST[st.div].length} variations to choose from at this level.</p></div>
+    <div class="field"><label><input type="checkbox" data-in="timers" ${st.timers?'checked':''}> Sand Timer — 2 min for the Goal, 1 min per move, 2 min to write</label></div>
+    <div class="field"><label>Who Goes First?</label><p class="tiny muted" style="margin-top:0">Everyone rolls a digit cube. The highest roll sets the first Goal.</p>
+      ${rollArea}<div class="row" style="justify-content:center;margin-top:8px">${rollBtn}</div></div>
+    <button class="btn primary ${st.first==null?'':'pulse'}" data-a="start" ${st.first==null||(st.online&&!NET.connected)?'disabled':''}>Start Game</button>
+  </div></div>`;
+}
+function startRollOff(){
+  const st=UI.setup;if(st.rolling) return;
+  st.rolling=st.tied||[...Array(st.n).keys()];st.landed=false;
+  render();
+  const ro=document.querySelector('.rolloff');if(ro) ro.scrollIntoView({behavior:'smooth',block:'center'});
+  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const iv=setInterval(()=>document.querySelectorAll('.rocube.tumble .sym').forEach(e=>e.textContent=pick(DIGITS)),80);
+  setTimeout(()=>{
+    clearInterval(iv);st.rolling=null;rollFirst();st.landed=true;render();st.landed=false;
+    if(st.first!=null&&!reduce) setTimeout(()=>confetti(pc(st.first)),350);
+  },reduce?150:1100);
+}
+function confetti(color){
+  const box=document.createElement('div');box.className='confetti';
+  const cols=[color,'#f2b705',color,'#ffffff','#2563eb','#16a34a'];
+  for(let i=0;i<70;i++){const d=document.createElement('i');d.style.left=Math.random()*100+'%';d.style.background=cols[i%cols.length];
+    d.style.animationDelay=(Math.random()*.4)+'s';d.style.setProperty('--dx',(Math.random()*240-120)+'px');d.style.setProperty('--r',(Math.random()*900-450)+'deg');box.appendChild(d);}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),3000);
+}
+function titleHTML(){
+  const fan=[13,5,15,10,6];
+  const letters=[['O','cB'],['N','cR'],['-','dg'],['S','cG'],['E','cY'],['T','op'],['S','rs']];
+  return `<div class="title-screen">
+    <div class="tfan">${fan.map((t,i)=>`<div class="tcard" style="--rot:${(i-2)*16}deg;--d:${i*70}ms">${cardHTML(t)}</div>`).join('')}</div>
+    <div class="tword">${letters.map(([l,c],i)=>`<span class="tcube t${c}" style="--d:${500+i*110}ms">${l}</span>`).join('')}</div>
+    <p class="ttag">A Logic-Based Cube Game</p>
+    <div class="tbtns"><button class="btn primary pulse tplay" data-a="letsplay">Let’s Play!</button>
+    ${NET_OK?`<button class="btn tlab" data-a="onlinehome">🌐 Play Online <small>Two devices, live</small></button>`:''}
+    <button class="btn tlab" data-a="labhome">🧪 Cube Lab <small>Practice puzzles</small></button>
+    <button class="btn ghost" data-a="rules">How to Play</button></div>
+  </div>`;
+}
+function rollFirst(){
+  const st=UI.setup;
+  const contenders=st.tied||[...Array(st.n).keys()];
+  st.rolls=[...Array(st.n)].map((_,i)=>contenders.includes(i)?pick(DIGITS):null);
+  const best=Math.max(...st.rolls.filter(v=>v!=null));
+  const top=st.rolls.map((v,i)=>v===best?i:-1).filter(i=>i>=0);
+  if(top.length===1){st.first=top[0];st.tied=null;}else{st.first=null;st.tied=top;}
+}
+
+/* ---------- Rules modal ---------- */
+function rulesHTML(){
+  return `<div class="overlay" data-a="closerules"><div class="modal" data-stop="1">
+  <div class="row" style="justify-content:space-between"><h2>How to Play On-Sets</h2><button class="btn small" data-a="closerules">Close</button></div>
+  <h3>Pieces</h3><ul>
+  <li><b>16 cards</b>: every combination of Blue, Red, Green and Yellow dots (4 one-color, 6 two-color, 4 three-color, 1 all-four, 1 blank).</li>
+  <li><b>18 cubes</b>: 8 color cubes, 4 red operation cubes (∪ ∩ − ′), 3 blue restriction cubes (V Λ ⊂ =), 3 digit cubes.</li></ul>
+  <h3>A Shake</h3><ul>
+  <li>The Goal-setter rolls the cubes. The player to their right deals the <b>Universe</b> (6–12 cards in Elementary/Middle, 7–14 in Junior/Senior).</li>
+  <li>The Goal-setter sets the <b>Goal</b> with 1–3 digit cubes: side by side = add, stacked = multiply, upside down = negative. The Goal can’t be negative or more than the number of cards.</li>
+  <li>Play moves to the left. On your turn, move one cube from Resources to <b>Required</b> (must be used), <b>Permitted</b> (may be used) or <b>Forbidden</b> (may not be used) — or challenge.</li>
+  <li>⊂ and = can’t go to Forbidden until 4 or fewer cubes are left in Resources. The last cube can never go to Forbidden.</li></ul>
+  <h3>Challenges</h3><ul>
+  <li><b>Now!</b> — the challenger says a Solution can be written using the mat plus at most one more cube from Resources. The challenger must write it.</li>
+  <li><b>Impossible!</b> — the challenger says no Solution can be written even with every cube left. The mover must write one, using any cubes in Resources.</li>
+  <li>When the last cube is played and nobody challenges, everyone writes a Solution.</li></ul>
+  <h3>Solutions</h3><ul>
+  <li>A <b>Set-Name</b> names a set of cards whose count equals the Goal. ∪ = or, ∩ = and, − = without, ′ = not. V = all cards, Λ = no cards.</li>
+  <li>A <b>Restriction</b> (Middle and up) removes cards first. B ⊂ R: “any blue card must also have red” — blue cards without red are removed. B = R: cards with only one of the two colors are removed.</li>
+  <li>Use all Required cubes, no Forbidden cubes. A Set-Name needs at least 2 cubes unless you also wrote a Restriction. Use parentheses so it isn’t ambiguous.</li></ul>
+  <h3>Variations</h3>
+  <p class="tiny" style="margin:4px 0">After the Universe is dealt, players choose special rules for the shake, starting with the Goal-setter and going left. Elementary/Middle/Junior: 1 each with 3 players; with 2 players the Goal-setter picks 1 and the other player picks 2. Senior: 2 each with 3 players, 3 each with 2 players.</p>
+  <ul>${Object.entries(VARS).map(([k,v])=>`<li><b>${esc(v.name)}</b> <span class="tiny muted">(${Object.entries(VARLIST).filter(([d,l])=>l.includes(k)).map(([d])=>DIV[d].name).join(', ')})</span>: ${esc(v.desc)}</li>`).join('')}</ul>
+  <h3>Scoring in This App</h3><ul>
+  <li>Challenge: the side that is right scores 6, the other side 2. The third player scores 4 on the right side, 2 on the wrong side.</li>
+  <li>No challenge: correct Solutions score 4, incorrect ones 2.</li></ul>
+  <h3>Notes on This Digital Version</h3><ul>
+  <li>The app checks every Solution automatically, including ambiguous ones (if any grouping gives the wrong count, it’s not correct).</li>
+  <li>A cube may be used in both a Restriction and the Set-Name. Each Required cube must appear somewhere in the Solution.</li>
+  <li><b>Learning mode</b> adds a 💡 Hints section at the bottom. Each hint used is noted in the shake log.</li>
+  <li>Not included yet: bonus moves and “No Goal”.</li></ul>
+  </div></div>`;
+}
+
+/* ============================================================
+   Learning-mode hints
+   ============================================================ */
+function hintCtx(){
+  const ph=S.phase,locs=S.cubes.map(c=>c.loc[0]).join('');
+  if(ph==='goal'){
+    const v=goalValue(),n=S.universe.length;
+    if(v==null||v<0||v>n) return {key:'goal-none',none:'Build a legal Goal first (pick a shape and fill it with digit cubes), then ask for a hint.'};
+    return {key:'goal|'+v,who:S.setter,goal:v,goals:goalsNow(),intro:`Checking a Goal of <b>${v}</b> using every cube that was rolled.`,
+      qs:[{label:'Using any of the rolled cubes',allow:99}]};
+  }
+  if(ph==='play'||ph==='lastcube'){
+    const r=inLoc('res').length,base={goal:S.goal.value,goals:goalsNow(),who:ph==='play'?S.turn:null};
+    if(r===0) return {...base,key:'play|'+locs,intro:'All cubes are on the mat.',qs:[{label:'Using only the cubes on the mat',allow:0}]};
+    return {...base,key:'play|'+locs,intro:'Two questions players ask before challenging:',
+      qs:[{label:'<b>Now?</b> The mat plus at most 1 more cube from Resources',allow:1},{label:'<b>Impossible?</b> The mat plus any cubes left in Resources',allow:99}]};
+  }
+  if(ph==='write'){
+    const a=S.challenge.allowance,w=NET.on?NET.me:S.writers[S.wi];
+    return {key:'write|'+S.wi+'|'+w,who:w,goal:S.goal.value,goals:goalsNow(),intro:'Checking the cubes you’re allowed to use right now.',
+      qs:[{label:a===0?'Using only the cubes on the mat':a===1?'The mat plus at most 1 cube from Resources':'The mat plus any cubes in Resources',allow:a}]};
+  }
+  return null;
+}
+function faceCounts(str){const a=Array(12).fill(0);for(const ch of str) if(SI[ch]!=null) a[SI[ch]]++;return a;}
+function strToks(str){const out=[];for(const ch of str){if(ch===' ') continue;if(ch==='('||ch===')') out.push({t:ch});else out.push({t:tokType(ch),v:ch});}return out;}
+function runHint(ctx){
+  const H=S.hint;H.busy=true;render();
+  setTimeout(()=>{
+    H.res=ctx.qs.map(q=>computeExample(q.allow,ctx.goals));
+    H.busy=false;updateGlow();render();
+  },40);
+}
+const HINT_LABELS=['','whether a Solution exists','how many cubes','which cubes','the full Solution'];
+function hintStep(level){
+  const ctx=hintCtx();if(!ctx||ctx.none) return;
+  const H=S.hint;
+  if(level===1&&!H.res) runHint(ctx);
+  H.level=Math.max(H.level,level);
+  const who=ctx.who!=null?P(ctx.who):'A player';
+  const lk=ctx.key+'|'+level;
+  if(!H.logged[lk]){H.logged[lk]=1;S.log.push(`💡 ${who} used a hint (${HINT_LABELS[level]}).`);}
+  updateGlow();
+}
+function primaryHint(){
+  const H=S.hint;if(!H.res) return null;
+  const i=H.res.findIndex(r=>r.found);
+  return i<0?null:{r:H.res[i],i};
+}
+function updateGlow(){const p=primaryHint();S.hint.glow=p&&S.hint.level>=3?new Set(p.r.first.ids):null;}
+function hintPartsCount(r){return r.first?r.first.ids.length:0;}
+function hintSync(){
+  if(!G||!S||!S.hint) return;
+  const ctx=G.learning?hintCtx():null,H=S.hint;
+  const key=ctx?ctx.key:null;
+  if(H.key!==key){H.key=key;H.level=0;H.res=null;H.glow=null;}
+  updateGlow();
+}
+function hintsHTML(){
+  if(!G.learning) return '';
+  const ctx=hintCtx();if(!ctx) return '';
+  const H=S.hint;
+  const head=`<button class="hinthead" data-a="hinttoggle">💡 Hints <span class="muted tiny" style="font-family:Nunito,system-ui,sans-serif">Learning Mode</span><span style="margin-left:auto">${H.open?'▾':'▸'}</span></button>`;
+  if(!H.open) return `<div class="panel hints">${head}</div>`;
+  if(ctx.none) return `<div class="panel hints">${head}<p class="tiny">${ctx.none}</p></div>`;
+  const p=primaryHint();
+  const step=(n,title,content)=>{
+    const unlocked=n===1||(H.level>=n-1&&H.res&&p);
+    const shown=H.level>=n&&(n===1?H.res:p);
+    let body;
+    if(shown) body=content();
+    else if(n===1&&H.busy) body='<span class="muted">Thinking…</span>';
+    else if(!unlocked) body=`<span class="muted tiny">${n>1&&H.res&&!p?'No Solution found, so there’s nothing more to show.':'Open the step above first.'}</span>`;
+    else body=`<button class="btn small" data-a="hint" data-v="${n}">Show</button>`;
+    return `<div class="hintstep ${unlocked?'':'locked'}"><span class="num">${n}</span><div style="flex:1"><b>${title}</b><div>${body}</div></div></div>`;
+  };
+  const which=()=>p&&H.res.length>1?`<p class="tiny muted" style="margin:4px 0 0">Based on the <b>${p.i===0?'Now':'Impossible'}</b> question${p.i===1?' — this needs more than one cube from Resources':''}.</p>`:'';
+  return `<div class="panel hints">${head}
+    <p class="tiny" style="margin:6px 0 4px">${ctx.intro} Open one step at a time — try to work it out before opening the next!</p>
+    ${step(1,'Is a Solution Possible?',()=>H.res.map((r,i)=>`<div class="hintq">${ctx.qs[i].label}<br>${r.found?'<span class="good">✓ Yes — a Solution exists.</span>':`<span class="bad">✗ No Solution found.</span> <span class="tiny muted">${r.timedOut?'(The search ran out of time, so one might still exist.)':'(The computer tries Set-Names up to 7 cubes and simple Restrictions.)'}</span>`}</div>`).join(''))}
+    ${step(2,'How Many Cubes Does It Need?',()=>`A Solution can be written with <b>${p.r.first.ids.length} cube${p.r.first.ids.length===1?'':'s'}</b>${p.r.first.part.restr.length?', including a Restriction':''}.${hasVar('two')?' <span class="tiny muted">(This is about the first of your two Solutions.)</span>':''}${which()}`)}
+    ${step(3,'Which Cubes?',()=>`These cubes are glowing on the board: <div class="row" style="margin-top:6px">${p.r.first.ids.map(id=>cubeHTML(cubeById(id),{small:true})).join('')}</div><p class="tiny muted" style="margin:6px 0 0">Now try arranging them into a Set-Name${DIV[G.div].restr?' (and maybe a Restriction)':''}.</p>`)}
+    ${step(4,'Show the Full Solution',()=>`${exampleHTML(p.r)}
+      <p class="tiny muted" style="margin:4px 0 0">Gold = the cards it names${p.r.first.part.restr.length?' · crossed out = removed by the Restriction':''}.</p>`)}
+  </div>`;
+}
+
+/* ============================================================
+   Computer opponent
+   ============================================================ */
+const AIDIFF={
+  easy:{now:.15,imp:.35,writeFail:.3,smart:.3,verifyGoal:false,neg:false},
+  medium:{now:.6,imp:.8,writeFail:.1,smart:.75,verifyGoal:true,neg:true},
+  hard:{now:1,imp:1,writeFail:0,smart:1,verifyGoal:true,neg:true}
+};
+let aiTimer=null;
+function aiNeeded(){
+  if(!G||G.aiIdx==null||G.ended||!S) return false;
+  const a=G.aiIdx,ph=S.phase;
+  if(ph==='preset'||ph==='roll'||ph==='goal') return S.setter===a;
+  if(ph==='deal') return S.dealer===a;
+  if(ph==='vars') return varPicker()===a;
+  if(ph==='play') return S.turn===a;
+  if(ph==='lastcube') return S.lastMover!==a;
+  if(ph==='handoff'||ph==='write') return S.writers[S.wi]===a;
+  return false;
+}
+const aiKey=()=>G.shakeNo+'|'+S.phase+'|'+S.log.length+'|'+S.vars.length+'|'+S.wi;
+function scheduleAI(){
+  if(aiTimer||!aiNeeded()) return;
+  const key=aiKey();
+  if(S.aiDone===key) return;
+  aiTimer=setTimeout(()=>{aiTimer=null;
+    if(!aiNeeded()) return;
+    if(aiKey()!==key){scheduleAI();return;}
+    S.aiDone=key;
+    aiAct();
+  },S.phase==='handoff'?500:1100);
+}
+function aiSay(msg){S.aiMsg=msg;const el=document.querySelector('.thinking');if(el&&el.firstChild) el.firstChild.textContent=msg;}
+function aiAct(){
+  const D=AIDIFF[G.aiLevel],me=G.aiIdx,ph=S.phase;
+  S.aiMsg=null;
+  if(ph==='preset'){rollCubes(pick([['V','V','Λ'],['V','Λ','Λ']]));return;}
+  if(ph==='roll'){rollCubes(null);return;}
+  if(ph==='deal'){aiDeal();return;}
+  if(ph==='vars'){aiVar();return;}
+  if(ph==='goal'){aiGoal(D);return;}
+  if(ph==='play'){aiTurn(D,me);return;}
+  if(ph==='lastcube'){
+    const ex=computeExample(0,goalsNow(),1500);
+    if(!ex.found&&!ex.timedOut&&Math.random()<D.imp) startChallenge('impossible',me); else noChallenge();
+    return;
+  }
+  if(ph==='handoff'||ph==='write'){aiWrite(D);return;}
+}
+function aiDeal(){
+  const dv=DIV[G.div],k=dv.min+Math.floor(Math.random()*(dv.max-dv.min+1)),shake=G.shakeNo;
+  const step=()=>{
+    if(!G||G.shakeNo!==shake||S.phase!=='deal') return;
+    if(S.universe.length<k&&S.deck.length){const t=S.deck.pop();S.lastDealt=t;S.universe.push(t);S.uMask|=1<<t;aiSay(`Dealing card ${S.universe.length} of ${k}`);render();setTimeout(step,280);}
+    else setTimeout(()=>{if(G&&G.shakeNo===shake&&S.phase==='deal') confirmUniverse();},600);
+  };
+  step();
+}
+function aiVar(){
+  const chosen=new Set(S.vars.map(v=>v.key));
+  let avail=VARLIST[G.div].filter(k=>!chosen.has(k));
+  if(!inLoc('res').some(wildEligible)) avail=avail.filter(k=>k!=='wild');
+  const key=pick(avail);S.vd={key,expr:[],mode:'req'};
+  if(key==='req') S.vd.sym=pick([...new Set(inLoc('res').filter(c=>c.kind!=='digit').map(c=>c.face))]);
+  if(key==='wild') S.vd.cubeId=pick(inLoc('res').filter(wildEligible)).id;
+  if(key==='card'){S.vd.k=Math.floor(Math.random()*S.universe.length);S.vd.mode=pick(['req','forb']);}
+  if(key==='dbl'){for(const f of shuffle(['B','R','G','Y'])){S.vd.expr=[{f}];if(!vdCheck()) break;}
+    if(vdCheck()){S.vd.expr=[{f:'R'},{f:'∩'},{f:'B'}];}
+    if(vdCheck()){S.vd.key=key=pick(avail.filter(k=>k!=='dbl'));}}
+  if(vdCheck()) return;
+  aiSay('Choosing '+VARS[S.vd.key].name);render();
+  setTimeout(()=>{if(S.phase==='vars') confirmVar();},700);
+}
+function aiGoal(D){
+  const digits=S.cubes.filter(c=>c.kind==='digit'&&c.loc==='res'),n=S.universe.length;
+  const perms=(arr,k)=>k===0?[[]]:arr.flatMap((x,i)=>perms(arr.filter((_,j)=>j!==i),k-1).map(r=>[x,...r]));
+  const cands=[];
+  for(const shape of SHAPE_ORDER){
+    const k=SHAPES[shape].n;
+    for(const pm of perms(digits,k)) for(let neg=0;neg<(D.neg?(1<<k):1);neg++){
+      const slots=pm.map((c,i)=>({id:c.id,neg:!!((neg>>i)&1)}));
+      const v=SHAPES[shape].calc(slots.map(x=>cubeById(x.id).face*(x.neg?-1:1)));
+      if(v>=0&&v<=n) cands.push({shape,slots,v});
+    }
+  }
+  shuffle(cands);
+  let choice=cands[0];
+  if(D.verifyGoal){
+    const t0=performance.now();
+    for(const c of cands.slice(0,14)){
+      const goals=hasVar('abs')?goalAlts(c.shape,c.slots):[c.v];
+      if(computeExample(99,goals,300).found){choice=c;break;}
+      if(performance.now()-t0>2500) break;
+    }
+  }
+  if(!choice) return;
+  S.gd={shape:choice.shape,slots:choice.slots.map(x=>({...x}))};
+  aiSay('Setting the Goal');render();
+  setTimeout(()=>{if(S.phase==='goal') confirmGoal();},900);
+}
+function aiTurn(D,me){
+  const goals=goalsNow();
+  const all=computeExample(99,goals,1200);
+  if(!impBlock(me)&&!all.found&&!all.timedOut&&Math.random()<D.imp){startChallenge('impossible',me);return;}
+  if(!nowBlock(me)&&Math.random()<D.now){const nw=computeExample(1,goals,1000);if(nw.found){S.aiPlan=nw;startChallenge('now',me);return;}}
+  const legal=[];
+  for(const c of inLoc('res')) for(const d of ['req','perm','forb']) if(!moveBlock(c,d)) legal.push([c,d]);
+  let mv=null;
+  if(all.found&&Math.random()<D.smart){
+    const used=new Set(all.first.ids);
+    const f=legal.filter(([c,d])=>d==='forb'&&!used.has(c.id));
+    const p=legal.filter(([c,d])=>d==='perm'&&used.has(c.id));
+    mv=f.length?pick(f):p.length?pick(p):null;
+  }
+  if(!mv){const perm=legal.filter(m=>m[1]==='perm');mv=pick(Math.random()<.6&&perm.length?perm:legal);}
+  if(!mv) return;
+  S.sel=mv[0].id;aiSay('Moving a cube to '+LOCNAME[mv[1]]);render();
+  setTimeout(()=>{if(S.phase==='play'&&S.turn===me) doMove(mv[0].id,mv[1]);},700);
+}
+function aiWrite(D){
+  const ch=S.challenge,planned=ch.challenger===G.aiIdx&&S.aiPlan;
+  const ex=planned||computeExample(ch.allowance,goalsNow(),2500);
+  let sol=null;
+  if(ex.found&&(planned||Math.random()>=D.writeFail)&&(!hasVar('two')||ex.second)){
+    sol={parts:[ex.first.part].concat(hasVar('two')?[ex.second.part]:[]),wildMeaning:ex.first.sh.wildMeaning,blank:ex.first.sh.blank,cur:0};
+  }
+  S.draft=sol;
+  submitDraft(!sol);
+}
+
+/* ============================================================
+   Cube Lab (practice drills)
+   ============================================================ */
+const LAB={
+  which:{icon:'👆',name:'Which Cards?',desc:'See a set like B ∩ R and tap every card it names.',levels:[1,1,2,2,3,4]},
+  count:{icon:'🔢',name:'Count It',desc:'How many cards does the set name? Pick the right number.',levels:[2,2,3,3,4,4]},
+  goal:{icon:'🎯',name:'Hit the Goal',desc:'Use the cubes to write a Set-Name that names exactly the Goal.',levels:[2,2,3,3,4,4]}
+};
+let L=null;
+function labStars(){try{return JSON.parse(localStorage.getItem('onsets.lab')||'{}')||{};}catch(e){return {};}}
+function labSaveStars(k,n){try{const st=labStars();if(!(st[k]>=n)){st[k]=n;localStorage.setItem('onsets.lab',JSON.stringify(st));}}catch(e){}}
+const CL={B:'blue',R:'red',G:'green',Y:'yellow'};
+function labExpr(level){
+  const [A,B,C,D]=shuffle(COLORS.slice()),a=CL[A],b=CL[B],c=CL[C],dd=CL[D],x=f=>({f}),pp=p=>({p});
+  const T={
+    1:[[[x(A)],`cards with ${a}`],[[x(A),x('′')],`cards without ${a}`],
+       [[x(A),x('′'),x('′')],`cards with ${a} — two “nots” cancel out`],[[pp('('),x(A),x('′'),pp(')'),x('′')],`cards with ${a} — “not not ${a}” is just ${a}`]],
+    2:[[[x(A),x('∪'),x(B)],`cards with ${a} or ${b} (or both)`],[[x(A),x('∩'),x(B)],`cards with both ${a} and ${b}`],
+       [[x('V'),x('−'),x(A)],`every card except the ones with ${a}`],[[x('Λ'),x('∪'),x(A)],`just the cards with ${a} — the empty set Λ adds nothing`]],
+    3:[[[x(A),x('−'),x(B)],`cards with ${a} but not ${b}`],[[x(A),x('′'),x('∩'),x(B)],`cards without ${a} that have ${b}`],[[x(A),x('∪'),x(B),x('′')],`cards with ${a}, or without ${b}`],
+       [[x(A),x('′'),x('−'),x(B)],`cards with neither ${a} nor ${b}`],[[x(A),x('′'),x('∪'),x(B),x('′')],`cards that don’t have both ${a} and ${b}`],[[x(A),x('′'),x('∩'),x(B),x('′')],`cards with neither ${a} nor ${b}`]],
+    4:[[[pp('('),x(A),x('∪'),x(B),pp(')'),x('∩'),x(C)],`cards with ${a} or ${b} that also have ${c}`],
+       [[pp('('),x(A),x('∪'),x(B),pp(')'),x('′')],`cards with neither ${a} nor ${b}`],
+       [[pp('('),x(A),x('∩'),x(B),pp(')'),x('−'),x(C)],`cards with ${a} and ${b} but not ${c}`],
+       [[x(A),x('∩'),pp('('),x(B),x('∪'),x(C),pp(')')],`cards with ${a} that also have ${b} or ${c}`],
+       [[pp('('),x(A),x('−'),x(B),pp(')'),x('∪'),pp('('),x(B),x('−'),x(A),pp(')')],`cards with ${a} or ${b}, but not both`],
+       [[pp('('),x(A),x('∪'),x(B),pp(')'),x('∩'),pp('('),x(C),x('∪'),x(D),pp(')')],`cards with ${a} or ${b}, that also have ${c} or ${dd}`],
+       [[pp('('),x(A),x('∩'),x(B),pp(')'),x('′'),x('∪'),x(C)],`cards that don’t have both ${a} and ${b}, plus every card with ${c}`],
+       [[x(A),x('−'),pp('('),x(B),x('∪'),x(C),pp(')')],`cards with ${a} but neither ${b} nor ${c}`]]
+  };
+  const [toks,desc]=pick(T[level]);
+  return {toks,desc};
+}
+function labMask(toks){return [...parseSide(toParse(toks))][0]&S.uMask;}
+function labNewUniverse(){
+  const k=8+Math.floor(Math.random()*3);
+  const types=shuffle([...Array(16).keys()]).slice(0,k).sort((a,b)=>POP[a]-POP[b]||a-b);
+  S.universe=types;S.uMask=types.reduce((m,t)=>m|(1<<t),0);
+}
+function labPuzzle(){
+  const lv=LAB[L.drill].levels[L.i];
+  for(let tries=0;tries<60;tries++){
+    labNewUniverse();
+    const e=labExpr(lv),m=labMask(e.toks),n=POP[m];
+    if(n<1||n>=S.universe.length) continue;
+    const P={toks:e.toks,desc:e.desc,mask:m,count:n};
+    if(L.drill==='count'){
+      const opts=new Set([n]);const N=S.universe.length;
+      for(const d of shuffle([1,-1,2,-2,3,-3])){if(opts.size>=4) break;const v=n+d;if(v>=0&&v<=N) opts.add(v);}
+      P.options=shuffle([...opts]);
+    }
+    if(L.drill==='goal'){
+      let id=0;const cubes=[];
+      e.toks.filter(t=>t.f).forEach(t=>cubes.push({id:id++,kind:kindOfSym(t.f),face:t.f,loc:'perm'}));
+      const extra=shuffle([pick(COLORS),pick(['∪','∩','−','′'])]).slice(0,1+Math.floor(Math.random()*2));
+      extra.forEach(f=>cubes.push({id:id++,kind:kindOfSym(f),face:f,loc:'perm'}));
+      S.cubes=shuffle(cubes);P.goal=n;
+    }
+    return P;
+  }
+}
+function labStart(drill){
+  S={universe:[],uMask:0,vars:[],cubes:[],wildId:null,lab:true};
+  L={drill,i:0,results:[],p:null,phase:'ask',sel:new Set(),pick:null,toks:[],shown:false,err:''};
+  L.p=labPuzzle();UI.screen='lab';render();
+}
+function labCheck(){
+  let ok=false;
+  if(L.drill==='which'){let m=0;L.sel.forEach(t=>m|=1<<t);ok=m===L.p.mask;}
+  else if(L.drill==='count'){ok=L.pick===L.p.count;}
+  else{
+    L.err='';
+    if(L.toks.filter(t=>t.id!=null).length<2){L.err='A Set-Name needs at least 2 cubes.';render();return;}
+    let ms;try{ms=[...parseSide(toParse(L.toks))].map(x=>x&S.uMask);}catch(e){L.err=e.message;render();return;}
+    if(new Set(ms.map(x=>POP[x])).size>1){L.err='That’s ambiguous — add parentheses so it can only be read one way.';render();return;}
+    L.mine=ms[0];ok=POP[ms[0]]===L.p.goal;
+  }
+  L.ok=ok;L.results.push(ok&&!L.shown);L.phase='feedback';render();
+}
+function labNext(){
+  L.i++;
+  if(L.i>=6){L.phase='done';const c=L.results.filter(Boolean).length,st=c>=6?3:c>=4?2:c>=2?1:0;L.stars=st;labSaveStars(L.drill,st);render();return;}
+  L.phase='ask';L.sel=new Set();L.pick=null;L.toks=[];L.shown=false;L.err='';L.p=labPuzzle();render();
+}
+function starsHTML(n,big){return `<span class="stars ${big?'big':''}">${[0,1,2].map(i=>`<span class="${i<n?'on':''}">★</span>`).join('')}</span>`;}
+function exprHTML(toks){return `<div class="labexpr">${toks.map(t=>t.p?`<span class="paren">${t.p}</span>`:cubeHTML({kind:kindOfSym(t.f),face:t.f})).join('')}</div>`;}
+function labHomeHTML(){
+  const st=labStars();
+  return `<div class="labhome"><div class="labtitle">🧪 Cube Lab</div><p class="muted" style="margin:0 0 16px">Quick puzzles to sharpen your set skills. Each round has 6 puzzles — earn up to 3 stars.</p>
+    <div class="labgrid">${Object.entries(LAB).map(([k,d])=>`<div class="labcard"><div class="labicon">${d.icon}</div><h3>${d.name}</h3><p class="tiny muted">${d.desc}</p>
+      <div class="row" style="justify-content:space-between;margin-top:auto">${starsHTML(st[k]||0)}<button class="btn primary pulse" data-a="labstart" data-v="${k}">Start</button></div></div>`).join('')}</div>
+    <div class="row" style="justify-content:center;margin-top:18px"><button class="btn" data-a="labback">← Back</button></div></div>`;
+}
+function labHTML(){
+  if(!L) return labHomeHTML();
+  const d=LAB[L.drill];
+  const dots=`<div class="labdots">${[0,1,2,3,4,5].map(i=>`<span class="${i<L.results.length?(L.results[i]?'ok':'no'):i===L.i?'cur':''}"></span>`).join('')}</div>`;
+  const top=`<div class="labtop"><b>${d.icon} ${d.name}</b>${dots}<button class="btn small" data-a="labexit">Exit</button></div>`;
+  if(L.phase==='done'){
+    const c=L.results.filter(Boolean).length;
+    return `<div class="labwrap">${top}<div class="panel" style="text-align:center;padding:26px"><div style="font-family:Fredoka,sans-serif;font-size:26px">${L.stars===3?'Perfect!':L.stars===2?'Great job!':L.stars===1?'Nice work!':'Keep practicing!'}</div>
+      ${starsHTML(L.stars,true)}<p>${c} of 6 correct${L.drill==='goal'?' (without peeking)':''}.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary pulse" data-a="labstart" data-v="${L.drill}">Play Again</button><button class="btn" data-a="labexit">Back to Cube Lab</button></div></div></div>`;
+  }
+  const fb=L.phase==='feedback';
+  const cards=(clickable,cls)=>`<div class="cards labcards">${S.universe.map(t=>cardHTML(t,(clickable?'pickable ':'')+cls(t),clickable?`data-a="labcard" data-t="${t}"`:'')).join('')}</div>`;
+  let body='';
+  if(L.drill==='which'){
+    const cls=t=>{const b=(L.p.mask>>t)&1,s=L.sel.has(t);if(!fb) return s?'picked':'';return b&&s?'in':b?'missed':s?'wrong':'';};
+    body=`<p class="labq">Tap every card in this set:</p>${exprHTML(L.p.toks)}${cards(!fb,cls)}
+      ${fb?`<div class="note labfb ${L.ok?'good':'bad'}">${L.ok?'✓ Correct!':'✗ Not quite.'} <span style="font-weight:600;color:var(--ink)">${esc(lineText(L.p.toks))} means ${esc(L.p.desc)} — ${L.p.count} card${L.p.count===1?'':'s'}.</span>${L.ok?'':'<br><span class="tiny">Gold = right · red ✕ = shouldn’t be picked · dashed = missed</span>'}</div>`:''}
+      <div class="row" style="margin-top:12px">${fb?`<button class="btn primary pulse" data-a="labnext">${L.i<5?'Next Puzzle →':'See My Stars'}</button>`:`<button class="btn primary ${L.sel.size?'pulse':''}" data-a="labcheck" ${L.sel.size?'':'disabled'}>Check</button><span class="tiny muted">${L.sel.size} selected</span>`}</div>`;
+  }else if(L.drill==='count'){
+    body=`<p class="labq">How many cards does this set name?</p>${exprHTML(L.p.toks)}${cards(false,t=>fb&&((L.p.mask>>t)&1)?'in':'')}
+      <div class="row labopts">${L.p.options.map(v=>`<button class="btn labnum ${L.pick===v?'sel':''} ${fb&&v===L.p.count?'right':''} ${fb&&v===L.pick&&!L.ok?'wrongnum':''}" data-a="labpick" data-v="${v}" ${fb?'disabled':''}>${v}</button>`).join('')}</div>
+      ${fb?`<div class="note labfb ${L.ok?'good':'bad'}">${L.ok?'✓ Correct!':`✗ It’s ${L.p.count}.`} <span style="font-weight:600;color:var(--ink)">${esc(lineText(L.p.toks))} means ${esc(L.p.desc)}.</span></div>`:''}
+      <div class="row" style="margin-top:12px">${fb?`<button class="btn primary pulse" data-a="labnext">${L.i<5?'Next Puzzle →':'See My Stars'}</button>`:`<button class="btn primary ${L.pick!=null?'pulse':''}" data-a="labcheck" ${L.pick!=null?'':'disabled'}>Check</button>`}</div>`;
+  }else{
+    const used=new Set(L.toks.filter(t=>t.id!=null).map(t=>t.id));
+    const ev=chartEval({restr:[],set:L.toks},{});
+    body=`<div class="row" style="align-items:center;gap:14px"><p class="labq" style="margin:0">Write a Set-Name that names exactly</p><span class="labgoal">${L.p.goal}</span><p class="labq" style="margin:0">card${L.p.goal===1?'':'s'}.</p></div>
+      <div class="labsplit"><div>${cards(false,t=>fb?(((L.p.mask>>t)&1)?'in':''):'')}
+      <div class="line active" style="cursor:default;margin-top:12px"><div class="lab"><span>Your Set-Name</span></div><div class="toks">${L.toks.length?L.toks.map(t=>t.p?`<span class="paren">${t.p}</span>`:cubeHTML(cubeById(t.id),{small:true})).join(''):'<span class="muted tiny">Tap cubes below…</span>'}</div></div>
+      ${fb?'':`<div class="row" style="gap:6px">${S.cubes.map(c=>cubeHTML(c,{cls:used.has(c.id)?'dim':'click',attrs:used.has(c.id)?'':`data-a="labtok" data-id="${c.id}"`})).join('')}
+        <button class="keybtn" data-a="labparen" data-v="(">(</button><button class="keybtn" data-a="labparen" data-v=")">)</button><button class="btn small" data-a="labback1">⌫</button><button class="btn small" data-a="labclear">Clear</button></div>
+        <p class="tiny muted">You don’t have to use every cube. Each cube can be used once.</p>`}
+      ${L.err?`<p class="err">${esc(L.err)}</p>`:''}</div>
+      <div class="labchart"><span class="muted tiny"><b>Card Chart</b></span>${chartGridHTML(ev,true)}${chartCountHTML(ev,[L.p.goal])}</div></div>
+      ${fb?`<div class="note labfb ${L.ok?'good':'bad'}">${L.ok?'✓ You hit the Goal!':`✗ That names ${POP[L.mine]}, not ${L.p.goal}.`} <span style="font-weight:600;color:var(--ink)">One answer: ${esc(lineText(L.p.toks))} — ${esc(L.p.desc)}.</span>${L.ok&&lineText(L.toks)!==lineText(L.p.toks)?' <span class="tiny">(Yours works too!)</span>':''}</div>`:''}
+      <div class="row" style="margin-top:12px">${fb?`<button class="btn primary pulse" data-a="labnext">${L.i<5?'Next Puzzle →':'See My Stars'}</button>`:`<button class="btn primary ${L.toks.length?'pulse':''}" data-a="labcheck" ${L.toks.length?'':'disabled'}>Check</button>
+        <button class="btn small ghost" data-a="labshow">Show an Answer</button>`}</div>`;
+  }
+  return `<div class="labwrap">${top}<div class="panel">${body}</div></div>`;
+}
+
+/* ============================================================
+   Play Online (PeerJS, host-authoritative)
+   ============================================================ */
+const NET_OK=!/claude|anthropic/i.test(location.hostname);
+const NET={on:false,host:false,me:0,peer:null,conn:null,connected:false,code:'',guest:null,status:'',err:'',sentSol:false,syncQ:false,retry:null};
+UI.join={name:'',color:'#c2410c',code:''};
+const GAME_ACTIONS=new Set(['presetflip','presetroll','roll','dealone','dealquick','dealreset','univset','vdkey0','vdsym','vdcube','vdcard','vdmode','vdexpr','vdback','vdconfirm','shape','digit','flip','goalclear','goalset','sel','move','chal','nochal','third','nextshake','endmatch']);
+function netActive(){
+  const ph=S.phase;
+  if(ph==='preset'||ph==='roll'||ph==='goal') return S.setter;
+  if(ph==='deal') return S.dealer;
+  if(ph==='vars') return varPicker();
+  if(ph==='play') return S.turn;
+  return null;
+}
+function netCanAct(p,a,d){
+  if(!S) return true;
+  if(a==='chal') return +d.p===p;
+  if(a==='nochal') return p!==S.lastMover;
+  if(a==='nextshake'||a==='endmatch') return true;
+  if(a==='third') return !!S.challenge&&S.challenge.third===p;
+  return netActive()===p;
+}
+function loadPeer(){
+  return new Promise((res,rej)=>{
+    if(window.Peer) return res();
+    const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    sc.onload=()=>res();sc.onerror=()=>rej(new Error('Couldn’t load the online connector. Check the internet connection and try again.'));
+    document.head.appendChild(sc);
+  });
+}
+function roomCode(){return pick(['RED','BLUE','GOLD','MINT','PLUM','TEAL','LIME','ROSE'])+'-'+pick(['FOX','OWL','CAT','BEAR','FROG','YAK','ELK','BEE'])+'-'+(10+Math.floor(Math.random()*90));}
+const peerId=code=>'onsets-room-'+code.toLowerCase();
+/* serialize state (Sets become arrays) */
+function snapReplacer(k,v){if(v instanceof Set) return {__set:[...v]};return v;}
+function snapReviver(k,v){return v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v;}
+function netSnapshot(){
+  let g=null;
+  if(G){const s2=Object.assign({},S,{draft:null,hint:null,scratch:[],aiMsg:null});g=Object.assign({},G,{S:s2});}
+  return JSON.stringify({G:g,timer:TIMER.end?{left:TIMER.end-Date.now(),label:TIMER.label}:null,
+    lobby:{setup:{names:UI.setup.names,colors:UI.setup.colors,div:UI.setup.div,learning:UI.setup.learning,variations:UI.setup.variations,timers:UI.setup.timers,rolls:UI.setup.rolls,first:UI.setup.first,tied:UI.setup.tied},host:UI.setup.names[0]||'Player 1'}},snapReplacer);
+}
+function netSend(msg){try{if(NET.conn&&NET.conn.open) NET.conn.send(msg);}catch(e){}}
+function netQueueSync(){
+  if(NET.syncQ) return;NET.syncQ=true;
+  queueMicrotask(()=>{NET.syncQ=false;if(!NET.connected) return;const snap=netSnapshot();netSend({type:'state',snap});
+    try{if(G) localStorage.setItem('onsets.hostgame',JSON.stringify({code:NET.code,snap,t:Date.now(),guest:NET.guest}));}catch(e){}});
+}
+async function netHost(resume){
+  NET.err='';
+  let saved=null;
+  if(resume){try{saved=JSON.parse(localStorage.getItem('onsets.hostgame')||'null');}catch(e){}}
+  try{await loadPeer();}catch(e){NET.err=e.message;render();return;}
+  const code=saved?saved.code:roomCode();
+  NET.status='Opening room…';render();
+  const peer=new Peer(peerId(code));
+  peer.on('open',()=>{
+    Object.assign(NET,{on:true,host:true,me:0,peer,code,status:''});
+    UI.setup.online=true;UI.setup.vsAI=false;UI.setup.n=2;UI.screen='setup';
+    if(saved&&saved.snap){const sn=JSON.parse(saved.snap,snapReviver);if(sn.G){G=sn.G;S=G.S;S.hint={open:false,key:null,level:0,res:null,busy:false,logged:{}};S.scratch=[];if(sn.timer) TIMER={end:Date.now()+sn.timer.left,label:sn.timer.label};}NET.guest=saved.guest||null;}
+    render();
+  });
+  peer.on('connection',conn=>{
+    if(NET.conn&&NET.conn.open&&NET.connected){conn.on('open',()=>{conn.send({type:'full'});setTimeout(()=>conn.close(),500);});return;}
+    NET.conn=conn;
+    conn.on('data',m=>netHostData(m));
+    conn.on('close',()=>{if(NET.conn===conn){NET.connected=false;render();}});
+    conn.on('error',()=>{});
+  });
+  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
+  peer.on('error',err=>{
+    if(err.type==='unavailable-id'&&!resume){peer.destroy();netHost(false);return;}
+    NET.err=err.type==='unavailable-id'?'That room is still open somewhere else. Start a new room instead.':'Online connection problem ('+err.type+'). Try again.';
+    NET.status='';render();
+  });
+}
+function netHostData(m){
+  if(!m||typeof m!=='object') return;
+  if(m.type==='hello'){
+    const name=String(m.name||'').trim().slice(0,16)||'Player 2';
+    let color=PALETTE.some(x=>x[1]===m.color)?m.color:'#c2410c';
+    if(color===UI.setup.colors[0]) color=PALETTE.map(x=>x[1]).find(h=>h!==UI.setup.colors[0]);
+    if(G&&G.players[1]){G.players[1].name=G.players[1].name||name;}
+    NET.guest={name:G&&G.players[1]?G.players[1].name:name,color:G&&G.players[1]?G.players[1].color:color};
+    NET.connected=true;NET.conn.send({type:'welcome',seat:1,color:NET.guest.color});
+    render();return;
+  }
+  if(m.type==='act'&&G&&typeof m.a==='string'&&GAME_ACTIONS.has(m.a)){
+    const d=m.d&&typeof m.d==='object'?m.d:{};
+    if(netCanAct(1,m.a,d)) handleAction(m.a,d,null);
+    return;
+  }
+  if(m.type==='sol'&&G&&S.phase==='write') netReceiveSol(1,m.sol);
+}
+function netReceiveSol(p,sol){
+  if(!S.writers.includes(p)||(S.submitted&&S.submitted[p])) return;
+  S.submitted=S.submitted||{};S.submitted[p]=true;
+  S.sols[p]=sol&&typeof sol==='object'?sol:{gaveUp:true,parts:[]};
+  S.log.push(`${P(p)} handed in a Solution.`);
+  if(S.writers.every(i=>S.submitted[i])) finishShake(); else render();
+}
+async function netJoin(){
+  const code=(UI.join.code||'').trim().toUpperCase(),name=(UI.join.name||'').trim();
+  NET.err='';
+  if(!name){NET.err='Type your name first.';render();return;}
+  if(!/^[A-Z]+-[A-Z]+-\d{2}$/.test(code)){NET.err='Room codes look like BLUE-FOX-42.';render();return;}
+  try{await loadPeer();}catch(e){NET.err=e.message;render();return;}
+  NET.status='Connecting…';render();
+  if(NET.peer){try{NET.peer.destroy();}catch(e){}}
+  const peer=new Peer();NET.peer=peer;NET.code=code;
+  peer.on('open',()=>netConnectGuest());
+  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
+  peer.on('error',err=>{
+    if(err.type==='peer-unavailable'){
+      if(NET.on){NET.connected=false;netRetry();return;}
+      NET.err='No room called '+code+' is open. Check the code with the host.';
+    } else NET.err='Online connection problem ('+err.type+').';
+    NET.status='';render();
+  });
+}
+function netConnectGuest(){
+  const conn=NET.peer.connect(peerId(NET.code),{reliable:true});
+  NET.conn=conn;
+  conn.on('open',()=>{conn.send({type:'hello',name:UI.join.name.trim().slice(0,16),color:UI.join.color});});
+  conn.on('data',m=>netGuestData(m));
+  conn.on('close',()=>{if(NET.conn===conn){NET.connected=false;render();netRetry();}});
+}
+function netRetry(){
+  clearTimeout(NET.retry);
+  NET.retry=setTimeout(()=>{if(NET.on&&!NET.host&&!NET.connected&&NET.peer&&!NET.peer.destroyed) netConnectGuest();},3000);
+}
+function netGuestData(m){
+  if(!m||typeof m!=='object') return;
+  if(m.type==='full'){NET.err='That game already has two players.';NET.status='';render();return;}
+  if(m.type==='welcome'){Object.assign(NET,{on:true,host:false,me:+m.seat||1,connected:true,status:''});UI.join.color=m.color||UI.join.color;render();return;}
+  if(m.type==='state'&&typeof m.snap==='string'){
+    let sn;try{sn=JSON.parse(m.snap,snapReviver);}catch(e){return;}
+    const keep=S?{draft:S.draft,hint:S.hint,scratch:S.scratch}:null;
+    const prevPhase=S?S.phase+'|'+(G?G.shakeNo:0):'';
+    G=sn.G;S=G?G.S:null;
+    if(S){
+      const samePhase=prevPhase===S.phase+'|'+G.shakeNo;
+      S.draft=keep&&samePhase?keep.draft:null;
+      if(!samePhase) NET.sentSol=false;
+      S.hint=keep&&keep.hint?keep.hint:{open:false,key:null,level:0,res:null,busy:false,logged:{}};
+      S.scratch=keep?keep.scratch||[]:[];
+    }
+    NET.lobby=sn.lobby;
+    TIMER=sn.timer?{end:Date.now()+sn.timer.left,label:sn.timer.label}:{end:null,label:''};
+    render();
+  }
+}
+function netLeave(){
+  try{if(NET.conn) NET.conn.close();}catch(e){}
+  try{if(NET.peer) NET.peer.destroy();}catch(e){}
+  clearTimeout(NET.retry);
+  Object.assign(NET,{on:false,host:false,me:0,peer:null,conn:null,connected:false,code:'',guest:null,status:'',err:'',sentSol:false});
+  UI.setup.online=false;G=null;S=null;UI.screen='title';setTimer(null);
+}
+function netBadgeHTML(){
+  if(!NET.on) return '';
+  const ok=NET.host?NET.connected:NET.connected;
+  return `<span class="netbadge ${ok?'':'off'}" title="${ok?'Connected':'Not connected'}"><span class="ndot"></span>${esc(NET.code)}</span>`;
+}
+function netOverlay(){
+  let el=document.getElementById('netbanner');
+  const show=NET.on&&!NET.connected&&(G||!NET.host);
+  const msg=NET.host?`${esc(NET.guest?NET.guest.name:'The other player')} disconnected — waiting for them to come back (room ${esc(NET.code)})…`:'Connection lost — reconnecting…';
+  if(show){if(!el){el=document.createElement('div');el.id='netbanner';el.className='netbanner';document.body.appendChild(el);}el.innerHTML=msg;}
+  else if(el) el.remove();
+}
+function netHostPanelHTML(){
+  return `<div class="row" style="gap:14px;align-items:center"><span class="roomcode">${esc(NET.code)}</span>
+    <button class="btn small" data-a="netcopy">${NET.copied?'Copied ✓':'Copy Code'}</button></div>
+    <p class="tiny" style="margin:8px 0 0">${NET.connected?`<span class="good">✓ ${esc(NET.guest.name)} joined!</span>`:`On the other device, open <b>${esc(location.host+location.pathname)}</b>, tap <b>🌐 Play Online → Join a Game</b>, and enter this code.`}</p>
+    <p class="tiny muted" style="margin:4px 0 0">Online games are for 2 players. <button class="btn small ghost" data-a="netleave">Leave Online</button></p>`;
+}
+function onlineHomeHTML(){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('onsets.hostgame')||'null');}catch(e){}
+  const canResume=saved&&saved.code&&Date.now()-saved.t<12*3600e3;
+  return `<div class="onlinehome"><div class="labtitle">🌐 Play Online</div>
+    <p class="muted" style="margin:0 0 16px">Play live with someone on another device. Each of you writes Solutions privately on your own screen, and the first to tap a challenge gets it.</p>
+    <div class="labgrid">
+      <div class="labcard"><div class="labicon">🏠</div><h3>Host a Game</h3><p class="tiny muted">Make a room and share its code. You choose the level and options.</p>
+        <div class="row" style="margin-top:auto;justify-content:flex-end">${canResume?`<button class="btn small" data-a="netresume">Resume ${esc(saved.code)}</button>`:''}<button class="btn primary pulse" data-a="nethost">Create Room</button></div></div>
+      <div class="labcard"><div class="labicon">🔑</div><h3>Join a Game</h3><p class="tiny muted">Got a room code from the host? Join here.</p>
+        <div class="row" style="margin-top:auto;justify-content:flex-end"><button class="btn primary" data-a="netjoinscreen">Join</button></div></div>
+    </div>
+    ${NET.status?`<p>${esc(NET.status)}</p>`:''}${NET.err?`<p class="err">${esc(NET.err)}</p>`:''}
+    <div class="row" style="justify-content:center;margin-top:18px"><button class="btn" data-a="netleave">← Back</button></div></div>`;
+}
+function joinHTML(){
+  const j=UI.join;
+  return `<div class="setup"><div class="panel"><h2>Join a Game</h2>
+    <div class="field"><label>Your Name</label><input type="text" maxlength="16" data-in="joinname" value="${esc(j.name)}"></div>
+    <div class="field"><label>Your Color</label><div class="row" style="gap:8px">${PALETTE.map(([n,h])=>`<button class="cswatch ${j.color===h?'cur':''}" style="background:${h}" data-a="joincolor" data-v="${h}"><span>${n}</span></button>`).join('')}</div></div>
+    <div class="field"><label>Room Code</label><input type="text" class="codein" maxlength="14" placeholder="BLUE-FOX-42" data-in="joincode" value="${esc(j.code)}" autocapitalize="characters" autocomplete="off"></div>
+    ${NET.status?`<p>${esc(NET.status)}</p>`:''}${NET.err?`<p class="err">${esc(NET.err)}</p>`:''}
+    <div class="row"><button class="btn primary pulse" data-a="netjoin">Join Game</button><button class="btn" data-a="onlinehome">← Back</button></div></div></div>`;
+}
+function guestLobbyHTML(){
+  const lb=NET.lobby&&NET.lobby.setup,host=NET.lobby?NET.lobby.host:'the host';
+  const myName=UI.join.name;
+  if(!NET.connected&&!lb) return `<div class="setup"><div class="panel"><h2>Connecting…</h2><p class="muted">Room ${esc(NET.code)}</p></div></div>`;
+  const rolls=lb&&lb.rolls;
+  return `<div class="setup"><div class="panel"><h2>You’re In! 🎉</h2>
+    <p>Connected to <b>${esc(host)}</b>’s game in room <b>${esc(NET.code)}</b>.</p>
+    <div class="names" style="margin:10px 0">${[[host,lb?lb.colors[0]:'#0e7490'],[myName,UI.join.color]].map(([n,c],i)=>`<div class="row" style="flex-wrap:nowrap"><span class="colorchip" style="background:${c};display:grid;place-items:center">${esc((n||'?')[0].toUpperCase())}</span><b>${esc(n)}</b>${i===1?' <span class="tiny muted">(you)</span>':''}${rolls&&rolls[i]!=null?` <span class="tiny muted">rolled ${rolls[i]}</span>`:''}</div>`).join('')}</div>
+    ${lb?`<p class="tiny muted">${DIV[lb.div].name} · ${lb.variations?'Variations on':'No variations'} · ${lb.learning?'Hints on':'Hints off'}</p>`:''}
+    ${lb&&lb.first!=null?`<div class="robanner" style="background:${lb.colors[lb.first]}">🎉 ${esc(lb.first===0?host:myName)} Sets the First Goal!</div>`:''}
+    <p style="margin-top:12px">Waiting for <b>${esc(host)}</b> to start the game…</p>
+    <button class="btn small ghost" data-a="netleave">Leave Game</button></div></div>`;
+}
+
+/* ============================================================
+   Main render
+   ============================================================ */
+function render(){
+  const app=document.getElementById('app');
+  document.getElementById('scores').innerHTML=scoresHTML();
+  document.getElementById('turnpill').innerHTML=turnPillHTML();
+  document.getElementById('goalchip').innerHTML=G&&!G.ended&&S&&S.goal?`<span class="goalchip">Goal <b>${(hasVar('abs')?S.goal.alts:[S.goal.value]).join(' / ')}</b></span>`:'';
+  document.getElementById('newgameBtn').style.display=G?'':'none';
+  document.getElementById('sub').textContent=G?`${DIV[G.div].name} · Shake ${G.shakeNo}`:'A logic-based cube game';
+  document.getElementById('modal').innerHTML=UI.rules?rulesHTML():(UI.confirmNew?confirmNewHTML():'');
+  document.body.classList.toggle('guest',NET.on&&!NET.host);
+  document.getElementById('netbadge').innerHTML=netBadgeHTML();
+  if(NET.on&&NET.host) netQueueSync();
+  if(!G){app.innerHTML=NET.on&&!NET.host?guestLobbyHTML():UI.screen==='setup'?setupHTML():UI.screen==='lab'?labHTML():UI.screen==='join'?joinHTML():UI.screen==='online'?onlineHomeHTML():titleHTML();netOverlay();return;}
+  if(G.ended){app.innerHTML=endHTML();return;}
+  hintSync();
+  if(S.phase==='handoff'&&G.aiIdx!=null&&S.writers[S.wi]!==G.aiIdx){prepWrite();}
+  let overlay='';
+  if(S.phase==='handoff'&&!(G.aiIdx!=null)){
+    const p=S.writers[S.wi];
+    overlay=`<div class="overlay"><div class="handoff"><div class="muted">Pass the device to</div><div class="big">${P(p)}</div>
+      <p class="tiny muted">${S.wi>0?'The previous Solution is hidden.':'Other players: no peeking!'}</p>
+      <button class="btn primary pulse" data-a="startwrite">I’m ${P(p)} — Start Writing</button></div></div>`;
+  }
+  const ap=activePlayer();
+  document.body.style.setProperty('--pc',ap==null?'#1d2430':pc(ap));
+  let act=actionHTML(),title=null;
+  const hm=act.match(/<h2>([\s\S]*?)<\/h2>/);
+  if(hm){title=hm[1];act=act.replace(hm[0],'');}
+  netOverlay();
+  app.innerHTML=`<div class="grid"><div>${stepsHTML()}<div class="turnblock ${act?'':'alone'}">${statusHTML(title)}${act}</div>${boardHTML()}</div><div class="rightcol">${goalColHTML()}${chartPanelHTML()}${logHTML()}</div></div>${hintsHTML()}${overlay}`;
+  S.justRolled=false;
+  scheduleAI();
+}
+function endHTML(){
+  const ranked=G.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
+  const top=ranked[0].score,winners=ranked.filter(r=>r.score===top);
+  return `<div class="setup"><div class="panel"><h2>Match Over</h2>
+    <p style="font-family:Fredoka,sans-serif;font-size:22px">${winners.length>1?'Tie: '+winners.map(w=>esc(w.name)).join(' & '):'🏆 '+esc(winners[0].name)+' wins!'}</p>
+    <table class="pts"><tr><th>Player</th><th>Points</th></tr>${ranked.map(r=>`<tr><td>${esc(r.name)}</td><td><b>${r.score}</b></td></tr>`).join('')}</table>
+    <p class="muted tiny">${G.shakeNo} shake${G.shakeNo===1?'':'s'} played.</p>
+    <button class="btn primary pulse" data-a="newgame">New Game</button></div></div>`;
+}
+function confirmNewHTML(){
+  return `<div class="overlay"><div class="handoff"><div class="big" style="font-size:22px">Start a New Game?</div><p class="muted">The current scores will be lost.</p>
+  <div class="row" style="justify-content:center"><button class="btn primary" data-a="confirmnew">Yes, New Game</button><button class="btn" data-a="cancelnew">Keep Playing</button></div></div></div>`;
+}
+
+/* ============================================================
+   Events
+   ============================================================ */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]');
+  if(!el||el.disabled) return;
+  // clicks inside the modal body shouldn't close it
+  if(el.dataset.a==='closerules'&&el.classList.contains('overlay')&&e.target.closest('[data-stop]')) return;
+  const a=el.dataset.a,d=Object.assign({},el.dataset);
+  if(NET.on&&G&&GAME_ACTIONS.has(a)){
+    if(!netCanAct(NET.me,a,d)) return;
+    if(!NET.host){netSend({type:'act',a,d});return;}
+  }
+  if(NET.on&&!NET.host&&['newgame','confirmnew'].includes(a)) return;
+  handleAction(a,d,e);
+});
+function handleAction(a,d,e){
+  e=e||{stopPropagation(){}};
+  if(aiNeeded()&&!['rules','closerules','newgame','confirmnew','cancelnew','hinttoggle','hint','logtoggle','scr','scrback','scrclear','chalhelp'].includes(a)) return;
+  switch(a){
+    case 'rules':UI.rules=true;break;
+    case 'closerules':UI.rules=false;break;
+    case 'newgame':if(G&&!G.ended){UI.confirmNew=true;}else{G=null;S=null;UI.screen='title';UI.setup.rolls=null;UI.setup.first=null;UI.setup.tied=null;}break;
+    case 'confirmnew':UI.confirmNew=false;G=null;S=null;UI.screen='title';UI.setup.rolls=null;UI.setup.first=null;UI.setup.tied=null;setTimer(null);break;
+    case 'cancelnew':UI.confirmNew=false;break;
+    case 'setai':UI.setup.vsAI=true;UI.setup.n=2;UI.setup.rolls=null;UI.setup.first=null;UI.setup.tied=null;break;
+    case 'setlevel':UI.setup.aiLevel=d.v;break;
+    case 'colorchip':UI.setup.picker=UI.setup.picker===+d.i?null:+d.i;break;
+    case 'pickcolor':UI.setup.colors[+d.i]=d.v;UI.setup.picker=null;break;
+    case 'setn':UI.setup.vsAI=false;UI.setup.n=+d.v;UI.setup.rolls=null;UI.setup.first=null;UI.setup.tied=null;break;
+    case 'setdiv':UI.setup.div=d.v;break;
+    case 'rollfirst':startRollOff();return;
+    case 'letsplay':UI.screen='setup';UI.setup.online=false;break;
+    case 'onlinehome':UI.screen='online';break;
+    case 'nethost':netHost(false);return;
+    case 'netresume':netHost(true);return;
+    case 'netjoinscreen':UI.screen='join';break;
+    case 'netjoin':netJoin();return;
+    case 'netleave':netLeave();break;
+    case 'joincolor':UI.join.color=d.v;break;
+    case 'netcopy':try{navigator.clipboard.writeText(NET.code);NET.copied=true;setTimeout(()=>{NET.copied=false;render();},1500);}catch(err){}break;
+    case 'labhome':L=null;S=null;UI.screen='lab';break;
+    case 'labback':L=null;S=null;UI.screen='title';break;
+    case 'labexit':L=null;S=null;UI.screen='lab';break;
+    case 'labstart':labStart(d.v);return;
+    case 'labcard':{const t=+d.t;L.sel.has(t)?L.sel.delete(t):L.sel.add(t);break;}
+    case 'labpick':L.pick=+d.v;break;
+    case 'labcheck':labCheck();return;
+    case 'labnext':labNext();return;
+    case 'labtok':{const c=cubeById(+d.id);L.toks.push({id:c.id,f:c.face});L.err='';break;}
+    case 'labparen':L.toks.push({p:d.v});break;
+    case 'labback1':L.toks.pop();break;
+    case 'labclear':L.toks=[];L.err='';break;
+    case 'labshow':{L.shown=true;const u=new Set();L.toks=L.p.toks.map(t=>{if(t.p) return {p:t.p};const c=S.cubes.find(c=>c.face===t.f&&!u.has(c.id));u.add(c.id);return {id:c.id,f:t.f};});L.err='';break;}
+    case 'start':startGame();return;
+    case 'presetflip':{const i=+d.i;S.presetFaces[i]=S.presetFaces[i]==='V'?'Λ':'V';S.presetFlip=i;render();S.presetFlip=null;return;}
+    case 'presetroll':rollCubes(S.presetFaces.slice());return;
+    case 'roll':rollCubes(null);return;
+    case 'dealone':if(S.universe.length<DIV[G.div].max&&S.deck.length){const t=S.deck.pop();S.lastDealt=t;S.universe.push(t);S.uMask|=1<<t;}break;
+    case 'dealquick':{const dv=DIV[G.div],k=dv.min+Math.floor(Math.random()*(dv.max-dv.min+1));S.deck=shuffle([...Array(16).keys()]);S.universe=[];S.uMask=0;S.lastDealt=null;
+      for(let i=0;i<k;i++){const t=S.deck.pop();S.universe.push(t);S.uMask|=1<<t;}break;}
+    case 'dealreset':S.deck=shuffle([...Array(16).keys()]);S.universe=[];S.uMask=0;S.lastDealt=null;break;
+    case 'univset':confirmUniverse();return;
+    case 'shape':{const n=SHAPES[d.v].n;const old=S.gd.slots;S.gd={shape:d.v,slots:[...Array(n)].map((_,i)=>old[i]?{...old[i]}:{id:null,neg:false})};break;}
+    case 'digit':{
+      const id=+d.id,slots=S.gd.slots,at=slots.findIndex(s=>s.id===id);
+      if(at>=0) slots[at]={id:null,neg:false};
+      else{const free=slots.findIndex(s=>s.id==null);if(free>=0) slots[free]={id,neg:false};}
+      break;}
+    case 'flip':{const s=S.gd.slots[+d.i];if(s) s.neg=!s.neg;break;}
+    case 'goalclear':S.gd.slots=S.gd.slots.map(()=>({id:null,neg:false}));break;
+    case 'goalset':confirmGoal();return;
+    case 'sel':{const id=+d.id;S.sel=S.sel===id?null:id;break;}
+    case 'move':if(S.sel!=null) doMove(S.sel,d.dest);return;
+    case 'chal':startChallenge(d.t,+d.p);return;
+    case 'nochal':noChallenge();return;
+    case 'third':S.challenge.thirdWrites=d.v==='1';
+      S.log.push(`${P(S.challenge.third)} ${S.challenge.thirdWrites?'will also write a Solution':'chose not to write'}.`);
+      beginWriting(S.challenge.thirdWrites?[S.challenge.writer,S.challenge.third]:[S.challenge.writer]);break;
+    case 'startwrite':startWrite();return;
+    case 'activate':{const k=d.k;DP().active=k==='set'?'set':+k;break;}
+    case 'addrestr':DP().restr.push([]);DP().active=DP().restr.length-1;e.stopPropagation();break;
+    case 'rmline':{e.stopPropagation();const k=+d.k;DP().restr.splice(k,1);DP().active='set';break;}
+    case 'tok':{const c=cubeById(+d.id);if(!tokCubeBlock(c)) activeLine().push({id:c.id,f:c.face});break;}
+    case 'tokflip':{e.stopPropagation();const t=activeLine()[+d.i];if(t&&t.id!=null){const m=allowedMeanings(cubeById(t.id));if(m.length>1) t.f=m[(m.indexOf(t.f)+1)%m.length];}break;}
+    case 'wildmean':S.draft.wildMeaning=d.v;break;
+    case 'blankcol':S.draft.blank=(S.draft.blank||0)^CBIT[d.v];break;
+    case 'parttab':S.draft.cur=+d.v;break;
+    case 'vdkey0':S.vd={key:d.v,expr:[],mode:'req'};break;
+    case 'vdsym':S.vd.sym=d.v;break;
+    case 'vdcube':S.vd.cubeId=+d.id;break;
+    case 'vdcard':S.vd.k=+d.k;break;
+    case 'vdmode':S.vd.mode=d.v;break;
+    case 'vdexpr':S.vd.expr.push('()'.includes(d.v)?{p:d.v}:{f:d.v});break;
+    case 'vdback':S.vd.expr.pop();break;
+    case 'vdconfirm':confirmVar();return;
+    case 'scr':S.scratch.push('()'.includes(d.v)?{p:d.v}:{f:d.v});break;
+    case 'scrback':S.scratch.pop();break;
+    case 'scrclear':S.scratch=[];break;
+    case 'paren':activeLine().push({p:d.v});break;
+    case 'back':activeLine().pop();break;
+    case 'clearline':activeLine().length=0;break;
+    case 'submit':submitDraft(false);return;
+    case 'giveup':submitDraft(true);return;
+    case 'chalhelp':UI.chalHelp=!UI.chalHelp;break;
+    case 'logtoggle':UI.logOpen=!logIsOpen();break;
+    case 'hinttoggle':S.hint.open=!S.hint.open;break;
+    case 'hint':hintStep(+d.v);break;
+    case 'nextshake':nextShake();return;
+    case 'endmatch':G.ended=true;setTimer(null);break;
+  }
+  render();
+}
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.in==='joinname'){UI.join.name=t.value;return;}
+  if(t.dataset.in==='joincode'){UI.join.code=t.value.toUpperCase();return;}
+  if(t.dataset.name!=null){UI.setup.names[+t.dataset.name]=t.value;const ch=document.querySelector(`.colorchip[data-i="${t.dataset.name}"]`);if(ch) ch.textContent=((t.value||'').trim()||'P')[0].toUpperCase();return;}
+  if(t.dataset.in==='timers'){UI.setup.timers=t.checked;return;}
+  if(t.dataset.in==='learning'){UI.setup.learning=t.checked;return;}
+  if(t.dataset.in==='variations'){UI.setup.variations=t.checked;return;}
+  if(t.dataset.in==='dealcount'){S.dealCount=+t.value;const v=document.getElementById('dcv');if(v) v.textContent=t.value;}
+});
+/* ---------- Press-and-hold tips (tablets/phones) ---------- */
+(function(){
+  const tip=document.getElementById('tip');
+  let timer=null,hideT=null,suppress=false,start=null;
+  function show(cube){
+    const text=cube.getAttribute('title');if(!text) return;
+    tip.textContent=text;tip.className='';
+    const r=cube.getBoundingClientRect(),w=Math.min(240,window.innerWidth-16);
+    tip.style.maxWidth=w+'px';
+    const tw=tip.offsetWidth,th=tip.offsetHeight;
+    let left=Math.max(8,Math.min(window.innerWidth-tw-8,r.left+r.width/2-tw/2));
+    let top=r.top-th-10,below=false;
+    if(top<8){top=r.bottom+10;below=true;}
+    tip.style.left=left+'px';tip.style.top=top+'px';
+    tip.style.setProperty('--ax',(r.left+r.width/2-left)+'px');
+    tip.className='show'+(below?' below':'');
+    clearTimeout(hideT);hideT=setTimeout(hide,2500);
+  }
+  function hide(){tip.className='';}
+  function cancel(){clearTimeout(timer);timer=null;}
+  document.addEventListener('pointerdown',e=>{
+    hide();
+    if(e.pointerType==='mouse') return;
+    const cube=e.target.closest('.cube,[data-tip]');if(!cube) return;
+    start={x:e.clientX,y:e.clientY};
+    timer=setTimeout(()=>{timer=null;suppress=true;show(cube);},450);
+  },true);
+  document.addEventListener('pointermove',e=>{if(timer&&start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10) cancel();},true);
+  document.addEventListener('pointerup',cancel,true);
+  document.addEventListener('pointercancel',cancel,true);
+  document.addEventListener('scroll',()=>{cancel();hide();},true);
+  // a long press shows the tip only; it must not also tap the cube
+  document.addEventListener('click',e=>{if(suppress){suppress=false;e.stopPropagation();e.preventDefault();}},true);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest('.cube')) e.preventDefault();});
+})();
+try{const sv=JSON.parse(localStorage.getItem('onsets.players')||'null');
+  if(sv&&Array.isArray(sv.names)) sv.names.forEach((n,i)=>{if(typeof n==='string'&&i<3) UI.setup.names[i]=n;});
+  if(sv&&Array.isArray(sv.colors)&&sv.colors.every(h=>PALETTE.some(x=>x[1]===h))&&new Set(sv.colors).size===sv.colors.length) UI.setup.colors=sv.colors.slice(0,3);
+}catch(e){}
+render();
+</script>
+</body>
+</html>
