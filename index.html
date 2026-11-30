@@ -37,6 +37,7 @@ header .goalchip{box-shadow:0 0 0 1.5px #ffffff40}
 header>*{white-space:nowrap;flex-shrink:0}
 header .scores{flex-shrink:1;min-width:0}
 .ngshort{display:none;font-size:18px;line-height:1}
+header .soundbtn{font-size:17px;padding:2px 6px;line-height:1}
 @media (max-width:900px){.turnpill small{display:none}.nglong{display:none}.ngshort{display:inline}header .chip .pdot{display:none}header{gap:6px}}
 @media (max-width:900px){
   header{gap:8px;padding:8px 12px;flex-wrap:wrap;row-gap:6px}
@@ -437,6 +438,7 @@ input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 
   <div class="spacer"></div>
   <div class="scores" id="scores"></div>
   <span class="htimer timerv" id="htimer" style="display:none"></span>
+  <button class="btn small ghost soundbtn" data-a="sound" id="soundBtn" title="Sound on/off" aria-label="Sound on/off">🔊</button>
   <button class="btn small" data-a="rules">Rules</button>
   <button class="btn small ghost" data-a="newgame" id="newgameBtn" style="display:none" title="New Game"><span class="nglong">New Game</span><span class="ngshort">↺</span></button>
 </header>
@@ -1690,7 +1692,7 @@ function rulesHTML(){
   <li>A cube may be used in both a Restriction and the Set-Name. Each Required cube must appear somewhere in the Solution.</li>
   <li><b>Learning mode</b> adds a 💡 Hints section at the bottom. Each hint used is noted in the shake log.</li>
   <li>Not included yet: bonus moves and “No Goal”.</li>
-  </ul><p class="tiny muted" style="text-align:right;margin:10px 0 0">Version 2026.11.29b</p><ul style="display:none"></ul>
+  </ul><p class="tiny muted" style="text-align:right;margin:10px 0 0">Version 2026.11.29c</p><ul style="display:none"></ul>
   </div></div>`;
 }
 
@@ -2261,6 +2263,53 @@ function guestLobbyHTML(){
 }
 
 /* ============================================================
+   Sounds (made in the browser with Web Audio)
+   ============================================================ */
+const SND={ctx:null,on:true,lastKey:'',lastLog:0,lastActive:null,lastPhase:''};
+try{SND.on=localStorage.getItem('onsets.sound')!=='off';}catch(e){}
+function sndCtx(){
+  if(!SND.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC) return null;SND.ctx=new AC();}
+  if(SND.ctx.state==='suspended') SND.ctx.resume();
+  return SND.ctx;
+}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(SND.on) sndCtx();},{passive:true}));
+function tone(freq,start,dur,{type='sine',vol=.18,slide=0}={}){
+  const c=SND.ctx;if(!c) return;
+  const t=c.currentTime+start,o=c.createOscillator(),g=c.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);if(slide) o.frequency.exponentialRampToValueAtTime(freq*slide,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05);
+}
+function playSound(kind){
+  if(!SND.on||!sndCtx()) return;
+  if(kind==='move'){tone(520,0,.12,{type:'triangle',vol:.16,slide:.7});}
+  else if(kind==='turn'){tone(784,0,.22,{vol:.16});tone(1046.5,.13,.32,{vol:.16});}
+  else if(kind==='goal'){[523.25,659.25,783.99].forEach((f,i)=>tone(f,i*.09,.4,{vol:.14}));}
+  else if(kind==='deal'){tone(1800,0,.05,{type:'triangle',vol:.08,slide:.5});tone(1500,.07,.05,{type:'triangle',vol:.08,slide:.5});}
+  else if(kind==='challenge'){[880,880,660].forEach((f,i)=>tone(f,i*.12,.14,{type:'square',vol:.09}));}
+  else if(kind==='results'){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.11,.5,{vol:.13}));}
+  else if(kind==='submit'){tone(660,0,.12,{vol:.12});tone(990,.08,.18,{vol:.12});}
+}
+/* decide what (if anything) just happened, once per render */
+function soundCheck(){
+  if(!G||!S||G.ended) {SND.lastKey='';return;}
+  const key=G.shakeNo;
+  if(SND.lastKey!==key){SND.lastKey=key;SND.lastLog=S.log.length;SND.lastPhase=S.phase;SND.lastActive=activePlayer();return;}
+  const fresh=S.log.slice(SND.lastLog).join(' ');
+  const act=activePlayer(),phaseChanged=S.phase!==SND.lastPhase;
+  let kind=null;
+  if(phaseChanged&&S.phase==='results') kind='results';
+  else if(/challenged/.test(fresh)) kind='challenge';
+  else if(/set the Goal/.test(fresh)) kind='goal';
+  else if(/Universe Set/.test(fresh)) kind='deal';
+  else if(act!=null&&act!==SND.lastActive&&(!NET.on||act===NET.me)&&!(G.aiIdx!=null&&act===G.aiIdx)) kind='turn';
+  else if(/moved|shifted/.test(fresh)) kind='move';
+  else if(/handed in a Solution/.test(fresh)) kind='submit';
+  SND.lastLog=S.log.length;SND.lastActive=act;SND.lastPhase=S.phase;
+  if(kind) playSound(kind);
+}
+
+/* ============================================================
    Main render
    ============================================================ */
 function render(){
@@ -2272,6 +2321,7 @@ function render(){
   document.getElementById('sub').textContent=G?`${DIV[G.div].name} · Shake ${G.shakeNo}`:'A logic-based cube game';
   document.getElementById('modal').innerHTML=UI.rules?rulesHTML():(UI.confirmNew?confirmNewHTML():'');
   document.body.classList.toggle('guest',NET.on&&!NET.host);
+  const sb=document.getElementById('soundBtn');if(sb){sb.textContent=SND.on?'🔊':'🔇';sb.title=SND.on?'Sound is on — tap to mute':'Sound is off — tap to turn on';}
   document.getElementById('netbadge').innerHTML=netBadgeHTML();
   if(NET.on&&NET.host) netQueueSync();
   if(!G){app.innerHTML=NET.on&&!NET.host?guestLobbyHTML():UI.screen==='setup'?setupHTML():UI.screen==='lab'?labHTML():UI.screen==='join'?joinHTML():UI.screen==='online'?onlineHomeHTML():titleHTML();netOverlay();return;}
@@ -2291,6 +2341,7 @@ function render(){
   const hm=act.match(/<h2>([\s\S]*?)<\/h2>/);
   if(hm){title=hm[1];act=act.replace(hm[0],'');}
   netOverlay();
+  soundCheck();
   app.innerHTML=`<div class="grid"><div>${stepsHTML()}<div class="turnblock ${act?'':'alone'}">${statusHTML(title)}${act}</div>${boardHTML()}</div><div class="rightcol">${goalColHTML()}${chartPanelHTML()}${logHTML()}</div></div>${hintsHTML()}${overlay}`;
   S.justRolled=false;
   scheduleAI();
@@ -2330,6 +2381,7 @@ function handleAction(a,d,e){
   if(aiNeeded()&&!['rules','closerules','newgame','confirmnew','cancelnew','hinttoggle','hint','logtoggle','scr','scrback','scrclear','chalhelp'].includes(a)) return;
   switch(a){
     case 'rules':UI.rules=true;break;
+    case 'sound':SND.on=!SND.on;try{localStorage.setItem('onsets.sound',SND.on?'on':'off');}catch(err){}if(SND.on){sndCtx();playSound('turn');}break;
     case 'closerules':UI.rules=false;break;
     case 'newgame':if(G&&!G.ended){UI.confirmNew=true;}else{G=null;S=null;UI.screen='title';UI.setup.rolls=null;UI.setup.first=null;UI.setup.tied=null;}break;
     case 'confirmnew':UI.confirmNew=false;G=null;S=null;UI.screen='title';UI.setup.rolls=null;UI.setup.first=null;UI.setup.tied=null;setTimer(null);break;
