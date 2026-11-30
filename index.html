@@ -1645,7 +1645,7 @@ function titleHTML(){
     <div class="tword">${letters.map(([l,c],i)=>`<span class="tcube t${c}" style="--d:${500+i*110}ms">${l}</span>`).join('')}</div>
     <p class="ttag">A Logic-Based Cube Game</p>
     <div class="tbtns"><button class="btn primary pulse tplay" data-a="letsplay">Let’s Play!</button>
-    ${NET_OK?`<button class="btn tlab" data-a="onlinehome">🌐 Play Online <small>Two devices, live</small></button>`:''}
+    ${NET_OK?`<button class="btn tlab" data-a="onlinehome">🌐 Play Online <small>Two devices, live</small></button>`:`<a class="btn tlab" href="https://ecbuhman.github.io/onsets/" target="_blank" rel="noopener" style="text-decoration:none">🌐 Play Online ↗ <small>Opens ecbuhman.github.io/onsets</small></a>`}
     <button class="btn tlab" data-a="labhome">🧪 Cube Lab <small>Practice puzzles</small></button>
     <button class="btn ghost" data-a="rules">How to Play</button></div>
   </div>`;
