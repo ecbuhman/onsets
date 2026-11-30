@@ -37,9 +37,9 @@ header .goalchip{box-shadow:0 0 0 1.5px #ffffff40}
 header>*{white-space:nowrap;flex-shrink:0}
 header .scores{flex-shrink:1;min-width:0}
 .ngshort{display:none;font-size:18px;line-height:1}
-@media (max-width:900px){.nglong{display:none}.ngshort{display:inline}header .chip .pdot{display:none}header{gap:6px}}
+@media (max-width:900px){.turnpill small{display:none}.nglong{display:none}.ngshort{display:inline}header .chip .pdot{display:none}header{gap:6px}}
 @media (max-width:900px){
-  header{gap:8px;padding:8px 12px;flex-wrap:nowrap}
+  header{gap:8px;padding:8px 12px;flex-wrap:wrap;row-gap:6px}
   header h1{font-size:22px}
   #sub{display:none}
   header .scores{flex-wrap:nowrap;gap:4px}
@@ -54,11 +54,11 @@ header .scores{flex-shrink:1;min-width:0}
   #turnpill{display:none}
   header .spacer{display:none}
   #netbadge{margin-right:auto}
-  header .scores{order:10;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  header::before{content:"";order:9;flex-basis:100%;height:0}
+  header .scores{order:10;flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   header .scores::-webkit-scrollbar{display:none}
   #goalchip{order:11}
   header .htimer{order:12}
-  header:has(#goalchip:not(:empty)) .scores,header:has(.htimer[style=""]) .scores{flex:1 1 0}
   main .steps{flex-wrap:nowrap;gap:3px}
   main .step{min-width:0;flex:1 1 0;padding:5px 4px}
   main .step .stl{display:none}
@@ -1689,7 +1689,8 @@ function rulesHTML(){
   <li>The app checks every Solution automatically, including ambiguous ones (if any grouping gives the wrong count, it’s not correct).</li>
   <li>A cube may be used in both a Restriction and the Set-Name. Each Required cube must appear somewhere in the Solution.</li>
   <li><b>Learning mode</b> adds a 💡 Hints section at the bottom. Each hint used is noted in the shake log.</li>
-  <li>Not included yet: bonus moves and “No Goal”.</li></ul>
+  <li>Not included yet: bonus moves and “No Goal”.</li>
+  </ul><p class="tiny muted" style="text-align:right;margin:10px 0 0">Version 2026.11.29b</p><ul style="display:none"></ul>
   </div></div>`;
 }
 
