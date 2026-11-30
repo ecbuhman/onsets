@@ -47,7 +47,24 @@ header .scores{flex-shrink:1;min-width:0}
   header .btn.small{padding:3px 8px}
   .turnpill{font-size:13px;padding:3px 10px}
 }
-@media (max-width:640px){.turnpill small{display:none}}
+@media (max-width:640px){
+  .turnpill small{display:none}
+  header{flex-wrap:wrap;row-gap:6px;padding:8px 10px}
+  header h1{font-size:21px}
+  #turnpill{display:none}
+  header .spacer{display:none}
+  #netbadge{margin-right:auto}
+  header .scores{order:10;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  header .scores::-webkit-scrollbar{display:none}
+  #goalchip{order:11}
+  header .htimer{order:12}
+  header:has(#goalchip:not(:empty)) .scores,header:has(.htimer[style=""]) .scores{flex:1 1 0}
+  main .steps{flex-wrap:nowrap;gap:3px}
+  main .step{min-width:0;flex:1 1 0;padding:5px 4px}
+  main .step .stl{display:none}
+  main .step.now{flex:0 0 auto;padding:5px 10px}
+  main .step.now .stl{display:inline}
+}
 .turnpill{display:inline-flex;align-items:center;gap:6px;color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px;white-space:nowrap}
 .turnpill small{font-weight:700;opacity:.85}
 .htimer{font-family:Fredoka,sans-serif;font-size:15px;border:2px solid var(--ink);border-radius:8px;padding:1px 8px;white-space:nowrap}
@@ -197,6 +214,7 @@ main{max-width:1180px;margin:0 auto;padding:14px 16px 40px}
 .turnblock .status{margin-bottom:0;border-radius:14px 14px 0 0}
 .turnblock.alone .status{border-radius:14px}
 .turnblock .action{border-top:none;border-radius:0 0 14px 14px;margin-bottom:0}
+.turnblock .action>:first-child{margin-top:0}
 .chal{display:grid;grid-template-columns:auto auto auto;gap:6px 8px;align-items:center;justify-content:start;margin-top:6px}
 .note{background:#fff6dc;border:1.5px solid #f0d58a;border-radius:10px;padding:8px 10px;font-size:13.5px}
 .err{color:var(--bad);font-weight:700}
@@ -1113,7 +1131,7 @@ function stepIndex(){
 }
 function stepsHTML(){
   const k=stepIndex(),L=stepList();
-  return `<div class="steps">${L.map((t,i)=>`<div class="step ${i<k?'done':i===k?'now':''}"><span class="sn">${i<k?'✓':i+1}</span>${S.phase==='third'&&t==='Move Cubes'?'Challenge!':t}</div>`).join('')}</div>`;
+  return `<div class="steps">${L.map((t,i)=>`<div class="step ${i<k?'done':i===k?'now':''}"><span class="sn">${i<k?'✓':i+1}</span><span class="stl">${S.phase==='third'&&t==='Move Cubes'?'Challenge!':t}</span></div>`).join('')}</div>`;
 }
 function turnPillHTML(){
   if(!G||G.ended||!S) return '';
